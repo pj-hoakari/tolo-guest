@@ -121,8 +121,8 @@ github.com/pj-hoakari/tolo-graph-authoring v0.6.2 h1:GioatoAAakY3HHLsod8fJuDXpLn
 github.com/pj-hoakari/tolo-graph-authoring v0.6.2/go.mod h1:RoZ025g7Kb88chGofu1BY+r2TD1rONt9iPajRjEh+Lo=
 github.com/pj-hoakari/tolo-kernel-proto v0.4.0 h1:yEO6kFq3HubbZRXv9Ed2sIG7VGRm8WZ7O4tlwFROMDU=
 github.com/pj-hoakari/tolo-kernel-proto v0.4.0/go.mod h1:dH46KE1uBX0a+aL4VYDFYvdkuNPTmbFWcB6B/xjvekQ=
-github.com/pj-hoakari/tolo-observation v0.9.2 h1:1ck4j2d0Ammz4KMxUeGDq6SbifKDMQEQMYFXnxOwFzg=
-github.com/pj-hoakari/tolo-observation v0.9.2/go.mod h1:P/iK+xEHRsftiM1fQxr+oTy92DsEpRvceE28oAn1PUw=
+github.com/pj-hoakari/tolo-observation v0.11.0 h1:awmtSXr29P1kL+wwShEIiBfacyd/DlskOTu+IZIqK8o=
+github.com/pj-hoakari/tolo-observation v0.11.0/go.mod h1:P/iK+xEHRsftiM1fQxr+oTy92DsEpRvceE28oAn1PUw=
 github.com/pj-hoakari/tolo-operation v0.4.2 h1:b0RI9ZbYEsJxrZlj7Bg5mebG1WtO0zLJQ2XzxHlBODI=
 github.com/pj-hoakari/tolo-operation v0.4.2/go.mod h1:WjAjJyS5N/ErLfU+zre8pKDS9i2RPpBCVV8Cn5WOM/U=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
