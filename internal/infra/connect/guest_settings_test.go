@@ -106,13 +106,39 @@ func TestGuestSettings(t *testing.T) {
 		return res
 	}
 
-	update := func(t *testing.T, eventID string, compositions []*guestv1.PageComposition) (*guestv1.GuestSettings, error) {
+	updateAll := func(
+		t *testing.T,
+		eventID string,
+		compositions []*guestv1.PageComposition,
+		eventPage []guestv1.GuestComponent,
+	) (*guestv1.GuestSettings, error) {
 		t.Helper()
 
 		return client.UpdateGuestSettings(
 			authorized(token(t, eventID, "events.manage")),
-			&guestv1.UpdateGuestSettingsRequest{EventId: eventID, PageCompositions: compositions},
+			&guestv1.UpdateGuestSettingsRequest{EventId: eventID, PageCompositions: compositions, EventPageComponents: eventPage},
 		)
+	}
+
+	update := func(t *testing.T, eventID string, compositions []*guestv1.PageComposition) (*guestv1.GuestSettings, error) {
+		t.Helper()
+
+		return updateAll(t, eventID, compositions, nil)
+	}
+
+	defaultEventPage := []guestv1.GuestComponent{
+		guestv1.GuestComponent_GUEST_COMPONENT_GUIDE_MAP,
+		guestv1.GuestComponent_GUEST_COMPONENT_QUEUES,
+		guestv1.GuestComponent_GUEST_COMPONENT_CROWD,
+		guestv1.GuestComponent_GUEST_COMPONENT_STAFF_MESSAGES,
+	}
+
+	assertEventPage := func(t *testing.T, label string, got *guestv1.GuestSettings, want []guestv1.GuestComponent) {
+		t.Helper()
+
+		if !slices.Equal(got.GetEventPageComponents(), want) {
+			t.Errorf("%s event_page_components = %v, want %v", label, got.GetEventPageComponents(), want)
+		}
 	}
 
 	stored := []*guestv1.PageComposition{
@@ -139,8 +165,10 @@ func TestGuestSettings(t *testing.T) {
 		}
 	}
 
-	t.Run("answers no compositions for an event without stored settings", func(t *testing.T) {
-		assertCompositions(t, "settings", get(t, otherEventPublicID), otherEventPublicID, nil)
+	t.Run("answers no compositions and the default event page for an event without stored settings", func(t *testing.T) {
+		got := get(t, otherEventPublicID)
+		assertCompositions(t, "settings", got, otherEventPublicID, nil)
+		assertEventPage(t, "settings", got, defaultEventPage)
 	})
 
 	t.Run("replaces the settings with what an update sends, in its order", func(t *testing.T) {
@@ -157,6 +185,34 @@ func TestGuestSettings(t *testing.T) {
 
 		assertCompositions(t, "updated", updated, testEventPublicID, stored)
 		assertCompositions(t, "stored", get(t, testEventPublicID), testEventPublicID, stored)
+		assertEventPage(t, "updated", updated, defaultEventPage)
+	})
+
+	t.Run("stores the event page composition in its order", func(t *testing.T) {
+		eventPage := []guestv1.GuestComponent{
+			guestv1.GuestComponent_GUEST_COMPONENT_CROWD,
+			guestv1.GuestComponent_GUEST_COMPONENT_GUIDE_MAP,
+		}
+
+		updated, err := updateAll(t, otherEventPublicID, nil, eventPage)
+		if err != nil {
+			t.Fatalf("UpdateGuestSettings() error = %v", err)
+		}
+
+		assertEventPage(t, "updated", updated, eventPage)
+		assertEventPage(t, "stored", get(t, otherEventPublicID), eventPage)
+
+		for name, invalid := range map[string][]guestv1.GuestComponent{
+			"unspecified component": {guestv1.GuestComponent_GUEST_COMPONENT_UNSPECIFIED},
+			"duplicate component":   {guestv1.GuestComponent_GUEST_COMPONENT_GUIDE_MAP, guestv1.GuestComponent_GUEST_COMPONENT_GUIDE_MAP},
+		} {
+			_, err := updateAll(t, otherEventPublicID, nil, invalid)
+			if got := connectrpc.CodeOf(err); got != connectrpc.CodeInvalidArgument {
+				t.Errorf("%s: code = %v, want %v (error %v)", name, got, connectrpc.CodeInvalidArgument, err)
+			}
+		}
+
+		assertEventPage(t, "stored", get(t, otherEventPublicID), eventPage)
 	})
 
 	t.Run("rejects invalid compositions and keeps the stored settings", func(t *testing.T) {

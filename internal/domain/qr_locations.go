@@ -1,11 +1,6 @@
 package domain
 
-import (
-	"errors"
-	"net/url"
-)
-
-var ErrQrLocationIDRequired = errors.New("QR location ID is required")
+import "net/url"
 
 type QrLocation struct {
 	QrLocationID string

@@ -16,6 +16,7 @@ var protoComponents = map[domain.Component]guestv1.GuestComponent{
 	domain.ComponentCrowd:         guestv1.GuestComponent_GUEST_COMPONENT_CROWD,
 	domain.ComponentQueues:        guestv1.GuestComponent_GUEST_COMPONENT_QUEUES,
 	domain.ComponentStaffMessages: guestv1.GuestComponent_GUEST_COMPONENT_STAFF_MESSAGES,
+	domain.ComponentGuideMap:      guestv1.GuestComponent_GUEST_COMPONENT_GUIDE_MAP,
 }
 
 var protoCrowdLevels = map[domain.CrowdLevel]guestv1.CrowdLevel{
@@ -47,12 +48,7 @@ func (s *GuestPageService) OpenGuestPage(
 		return nil, connectError(ctx, err)
 	}
 
-	components := make([]guestv1.GuestComponent, 0, len(composition))
-	for _, component := range composition {
-		components = append(components, protoComponents[component])
-	}
-
-	return &guestv1.OpenGuestPageResponse{Components: components}, nil
+	return &guestv1.OpenGuestPageResponse{Components: protoComponentList(composition)}, nil
 }
 
 func (s *GuestPageService) GetCrowd(ctx context.Context, req *guestv1.GetCrowdRequest) (*guestv1.GetCrowdResponse, error) {
@@ -165,17 +161,16 @@ func (s *GuestSettingsService) UpdateGuestSettings(
 	compositions := make([]domain.PageComposition, 0, len(req.GetPageCompositions()))
 
 	for _, composition := range req.GetPageCompositions() {
-		components := make([]domain.Component, 0, len(composition.GetComponents()))
-		for _, component := range composition.GetComponents() {
-			components = append(components, domainComponent(component))
-		}
-
-		compositions = append(compositions, domain.PageComposition{Kind: composition.GetKind(), Components: components})
+		compositions = append(compositions, domain.PageComposition{
+			Kind:       composition.GetKind(),
+			Components: domainComponents(composition.GetComponents()),
+		})
 	}
 
 	settings, err := s.useCases.UpdateGuestSettings(ctx, application.UpdateGuestSettingsInput{
-		EventID:          req.GetEventId(),
-		PageCompositions: compositions,
+		EventID:             req.GetEventId(),
+		PageCompositions:    compositions,
+		EventPageComponents: domainComponents(req.GetEventPageComponents()),
 	})
 	if err != nil {
 		return nil, connectError(ctx, err)
@@ -205,15 +200,35 @@ func newProtoGuestSettings(settings domain.GuestSettings) *guestv1.GuestSettings
 	compositions := make([]*guestv1.PageComposition, 0, len(settings.PageCompositions))
 
 	for _, composition := range settings.PageCompositions {
-		components := make([]guestv1.GuestComponent, 0, len(composition.Components))
-		for _, component := range composition.Components {
-			components = append(components, protoComponents[component])
-		}
-
-		compositions = append(compositions, &guestv1.PageComposition{Kind: composition.Kind, Components: components})
+		compositions = append(compositions, &guestv1.PageComposition{
+			Kind:       composition.Kind,
+			Components: protoComponentList(composition.Components),
+		})
 	}
 
-	return &guestv1.GuestSettings{EventId: settings.EventID, PageCompositions: compositions}
+	return &guestv1.GuestSettings{
+		EventId:             settings.EventID,
+		PageCompositions:    compositions,
+		EventPageComponents: protoComponentList(settings.EventComponents()),
+	}
+}
+
+func protoComponentList(components []domain.Component) []guestv1.GuestComponent {
+	protoList := make([]guestv1.GuestComponent, 0, len(components))
+	for _, component := range components {
+		protoList = append(protoList, protoComponents[component])
+	}
+
+	return protoList
+}
+
+func domainComponents(components []guestv1.GuestComponent) []domain.Component {
+	domainList := make([]domain.Component, 0, len(components))
+	for _, component := range components {
+		domainList = append(domainList, domainComponent(component))
+	}
+
+	return domainList
 }
 
 func domainComponent(component guestv1.GuestComponent) domain.Component {

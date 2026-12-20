@@ -30,6 +30,7 @@ const (
 	GuestComponent_GUEST_COMPONENT_CROWD          GuestComponent = 1
 	GuestComponent_GUEST_COMPONENT_QUEUES         GuestComponent = 2
 	GuestComponent_GUEST_COMPONENT_STAFF_MESSAGES GuestComponent = 3
+	GuestComponent_GUEST_COMPONENT_GUIDE_MAP      GuestComponent = 4
 )
 
 // Enum value maps for GuestComponent.
@@ -39,12 +40,14 @@ var (
 		1: "GUEST_COMPONENT_CROWD",
 		2: "GUEST_COMPONENT_QUEUES",
 		3: "GUEST_COMPONENT_STAFF_MESSAGES",
+		4: "GUEST_COMPONENT_GUIDE_MAP",
 	}
 	GuestComponent_value = map[string]int32{
 		"GUEST_COMPONENT_UNSPECIFIED":    0,
 		"GUEST_COMPONENT_CROWD":          1,
 		"GUEST_COMPONENT_QUEUES":         2,
 		"GUEST_COMPONENT_STAFF_MESSAGES": 3,
+		"GUEST_COMPONENT_GUIDE_MAP":      4,
 	}
 )
 
@@ -1964,11 +1967,12 @@ func (x *GetGuestSettingsRequest) GetEventId() string {
 }
 
 type UpdateGuestSettingsRequest struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	EventId          string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
-	PageCompositions []*PageComposition     `protobuf:"bytes,2,rep,name=page_compositions,json=pageCompositions,proto3" json:"page_compositions,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	EventId             string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	PageCompositions    []*PageComposition     `protobuf:"bytes,2,rep,name=page_compositions,json=pageCompositions,proto3" json:"page_compositions,omitempty"`
+	EventPageComponents []GuestComponent       `protobuf:"varint,3,rep,packed,name=event_page_components,json=eventPageComponents,proto3,enum=tolo.guest.v1.GuestComponent" json:"event_page_components,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *UpdateGuestSettingsRequest) Reset() {
@@ -2015,12 +2019,20 @@ func (x *UpdateGuestSettingsRequest) GetPageCompositions() []*PageComposition {
 	return nil
 }
 
+func (x *UpdateGuestSettingsRequest) GetEventPageComponents() []GuestComponent {
+	if x != nil {
+		return x.EventPageComponents
+	}
+	return nil
+}
+
 type GuestSettings struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	EventId          string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
-	PageCompositions []*PageComposition     `protobuf:"bytes,2,rep,name=page_compositions,json=pageCompositions,proto3" json:"page_compositions,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	EventId             string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	PageCompositions    []*PageComposition     `protobuf:"bytes,2,rep,name=page_compositions,json=pageCompositions,proto3" json:"page_compositions,omitempty"`
+	EventPageComponents []GuestComponent       `protobuf:"varint,3,rep,packed,name=event_page_components,json=eventPageComponents,proto3,enum=tolo.guest.v1.GuestComponent" json:"event_page_components,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *GuestSettings) Reset() {
@@ -2063,6 +2075,13 @@ func (x *GuestSettings) GetEventId() string {
 func (x *GuestSettings) GetPageCompositions() []*PageComposition {
 	if x != nil {
 		return x.PageCompositions
+	}
+	return nil
+}
+
+func (x *GuestSettings) GetEventPageComponents() []GuestComponent {
+	if x != nil {
+		return x.EventPageComponents
 	}
 	return nil
 }
@@ -2409,13 +2428,15 @@ const file_tolo_guest_v1_guest_proto_rawDesc = "" +
 	"\bposition\x18\x01 \x01(\v2\x1f.tolo.guest.v1.GuideMapPositionR\bposition\x12\x12\n" +
 	"\x04size\x18\x02 \x01(\x01R\x04size\"4\n" +
 	"\x17GetGuestSettingsRequest\x12\x19\n" +
-	"\bevent_id\x18\x01 \x01(\tR\aeventId\"\x84\x01\n" +
+	"\bevent_id\x18\x01 \x01(\tR\aeventId\"\xd7\x01\n" +
 	"\x1aUpdateGuestSettingsRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12K\n" +
-	"\x11page_compositions\x18\x02 \x03(\v2\x1e.tolo.guest.v1.PageCompositionR\x10pageCompositions\"w\n" +
+	"\x11page_compositions\x18\x02 \x03(\v2\x1e.tolo.guest.v1.PageCompositionR\x10pageCompositions\x12Q\n" +
+	"\x15event_page_components\x18\x03 \x03(\x0e2\x1d.tolo.guest.v1.GuestComponentR\x13eventPageComponents\"\xca\x01\n" +
 	"\rGuestSettings\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12K\n" +
-	"\x11page_compositions\x18\x02 \x03(\v2\x1e.tolo.guest.v1.PageCompositionR\x10pageCompositions\"d\n" +
+	"\x11page_compositions\x18\x02 \x03(\v2\x1e.tolo.guest.v1.PageCompositionR\x10pageCompositions\x12Q\n" +
+	"\x15event_page_components\x18\x03 \x03(\x0e2\x1d.tolo.guest.v1.GuestComponentR\x13eventPageComponents\"d\n" +
 	"\x0fPageComposition\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12=\n" +
 	"\n" +
@@ -2430,12 +2451,13 @@ const file_tolo_guest_v1_guest_proto_rawDesc = "" +
 	"\x0eqr_location_id\x18\x01 \x01(\tR\fqrLocationId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x12\n" +
-	"\x04path\x18\x04 \x01(\tR\x04path*\x8c\x01\n" +
+	"\x04path\x18\x04 \x01(\tR\x04path*\xab\x01\n" +
 	"\x0eGuestComponent\x12\x1f\n" +
 	"\x1bGUEST_COMPONENT_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15GUEST_COMPONENT_CROWD\x10\x01\x12\x1a\n" +
 	"\x16GUEST_COMPONENT_QUEUES\x10\x02\x12\"\n" +
-	"\x1eGUEST_COMPONENT_STAFF_MESSAGES\x10\x03*i\n" +
+	"\x1eGUEST_COMPONENT_STAFF_MESSAGES\x10\x03\x12\x1d\n" +
+	"\x19GUEST_COMPONENT_GUIDE_MAP\x10\x04*i\n" +
 	"\n" +
 	"CrowdLevel\x12\x1b\n" +
 	"\x17CROWD_LEVEL_UNSPECIFIED\x10\x00\x12\x13\n" +
@@ -2562,30 +2584,32 @@ var file_tolo_guest_v1_guest_proto_depIdxs = []int32{
 	25, // 29: tolo.guest.v1.GuideMapArea.points:type_name -> tolo.guest.v1.GuideMapPosition
 	25, // 30: tolo.guest.v1.GuideMapText.position:type_name -> tolo.guest.v1.GuideMapPosition
 	34, // 31: tolo.guest.v1.UpdateGuestSettingsRequest.page_compositions:type_name -> tolo.guest.v1.PageComposition
-	34, // 32: tolo.guest.v1.GuestSettings.page_compositions:type_name -> tolo.guest.v1.PageComposition
-	0,  // 33: tolo.guest.v1.PageComposition.components:type_name -> tolo.guest.v1.GuestComponent
-	37, // 34: tolo.guest.v1.ListIssuedUrlsResponse.issued_urls:type_name -> tolo.guest.v1.IssuedUrl
-	5,  // 35: tolo.guest.v1.GuestPageService.OpenGuestPage:input_type -> tolo.guest.v1.OpenGuestPageRequest
-	7,  // 36: tolo.guest.v1.GuestPageService.GetCrowd:input_type -> tolo.guest.v1.GetCrowdRequest
-	10, // 37: tolo.guest.v1.GuestPageService.GetQueues:input_type -> tolo.guest.v1.GetQueuesRequest
-	14, // 38: tolo.guest.v1.GuestPageService.ListGuestMessages:input_type -> tolo.guest.v1.ListGuestMessagesRequest
-	17, // 39: tolo.guest.v1.GuestPageService.GetGuideMap:input_type -> tolo.guest.v1.GetGuideMapRequest
-	31, // 40: tolo.guest.v1.GuestSettingsService.GetGuestSettings:input_type -> tolo.guest.v1.GetGuestSettingsRequest
-	32, // 41: tolo.guest.v1.GuestSettingsService.UpdateGuestSettings:input_type -> tolo.guest.v1.UpdateGuestSettingsRequest
-	35, // 42: tolo.guest.v1.GuestSettingsService.ListIssuedUrls:input_type -> tolo.guest.v1.ListIssuedUrlsRequest
-	6,  // 43: tolo.guest.v1.GuestPageService.OpenGuestPage:output_type -> tolo.guest.v1.OpenGuestPageResponse
-	8,  // 44: tolo.guest.v1.GuestPageService.GetCrowd:output_type -> tolo.guest.v1.GetCrowdResponse
-	11, // 45: tolo.guest.v1.GuestPageService.GetQueues:output_type -> tolo.guest.v1.GetQueuesResponse
-	15, // 46: tolo.guest.v1.GuestPageService.ListGuestMessages:output_type -> tolo.guest.v1.ListGuestMessagesResponse
-	18, // 47: tolo.guest.v1.GuestPageService.GetGuideMap:output_type -> tolo.guest.v1.GetGuideMapResponse
-	33, // 48: tolo.guest.v1.GuestSettingsService.GetGuestSettings:output_type -> tolo.guest.v1.GuestSettings
-	33, // 49: tolo.guest.v1.GuestSettingsService.UpdateGuestSettings:output_type -> tolo.guest.v1.GuestSettings
-	36, // 50: tolo.guest.v1.GuestSettingsService.ListIssuedUrls:output_type -> tolo.guest.v1.ListIssuedUrlsResponse
-	43, // [43:51] is the sub-list for method output_type
-	35, // [35:43] is the sub-list for method input_type
-	35, // [35:35] is the sub-list for extension type_name
-	35, // [35:35] is the sub-list for extension extendee
-	0,  // [0:35] is the sub-list for field type_name
+	0,  // 32: tolo.guest.v1.UpdateGuestSettingsRequest.event_page_components:type_name -> tolo.guest.v1.GuestComponent
+	34, // 33: tolo.guest.v1.GuestSettings.page_compositions:type_name -> tolo.guest.v1.PageComposition
+	0,  // 34: tolo.guest.v1.GuestSettings.event_page_components:type_name -> tolo.guest.v1.GuestComponent
+	0,  // 35: tolo.guest.v1.PageComposition.components:type_name -> tolo.guest.v1.GuestComponent
+	37, // 36: tolo.guest.v1.ListIssuedUrlsResponse.issued_urls:type_name -> tolo.guest.v1.IssuedUrl
+	5,  // 37: tolo.guest.v1.GuestPageService.OpenGuestPage:input_type -> tolo.guest.v1.OpenGuestPageRequest
+	7,  // 38: tolo.guest.v1.GuestPageService.GetCrowd:input_type -> tolo.guest.v1.GetCrowdRequest
+	10, // 39: tolo.guest.v1.GuestPageService.GetQueues:input_type -> tolo.guest.v1.GetQueuesRequest
+	14, // 40: tolo.guest.v1.GuestPageService.ListGuestMessages:input_type -> tolo.guest.v1.ListGuestMessagesRequest
+	17, // 41: tolo.guest.v1.GuestPageService.GetGuideMap:input_type -> tolo.guest.v1.GetGuideMapRequest
+	31, // 42: tolo.guest.v1.GuestSettingsService.GetGuestSettings:input_type -> tolo.guest.v1.GetGuestSettingsRequest
+	32, // 43: tolo.guest.v1.GuestSettingsService.UpdateGuestSettings:input_type -> tolo.guest.v1.UpdateGuestSettingsRequest
+	35, // 44: tolo.guest.v1.GuestSettingsService.ListIssuedUrls:input_type -> tolo.guest.v1.ListIssuedUrlsRequest
+	6,  // 45: tolo.guest.v1.GuestPageService.OpenGuestPage:output_type -> tolo.guest.v1.OpenGuestPageResponse
+	8,  // 46: tolo.guest.v1.GuestPageService.GetCrowd:output_type -> tolo.guest.v1.GetCrowdResponse
+	11, // 47: tolo.guest.v1.GuestPageService.GetQueues:output_type -> tolo.guest.v1.GetQueuesResponse
+	15, // 48: tolo.guest.v1.GuestPageService.ListGuestMessages:output_type -> tolo.guest.v1.ListGuestMessagesResponse
+	18, // 49: tolo.guest.v1.GuestPageService.GetGuideMap:output_type -> tolo.guest.v1.GetGuideMapResponse
+	33, // 50: tolo.guest.v1.GuestSettingsService.GetGuestSettings:output_type -> tolo.guest.v1.GuestSettings
+	33, // 51: tolo.guest.v1.GuestSettingsService.UpdateGuestSettings:output_type -> tolo.guest.v1.GuestSettings
+	36, // 52: tolo.guest.v1.GuestSettingsService.ListIssuedUrls:output_type -> tolo.guest.v1.ListIssuedUrlsResponse
+	45, // [45:53] is the sub-list for method output_type
+	37, // [37:45] is the sub-list for method input_type
+	37, // [37:37] is the sub-list for extension type_name
+	37, // [37:37] is the sub-list for extension extendee
+	0,  // [0:37] is the sub-list for field type_name
 }
 
 func init() { file_tolo_guest_v1_guest_proto_init() }

@@ -13,8 +13,9 @@ import (
 )
 
 type UpdateGuestSettingsInput struct {
-	EventID          string
-	PageCompositions []domain.PageComposition
+	EventID             string
+	PageCompositions    []domain.PageComposition
+	EventPageComponents []domain.Component
 }
 
 type GuestSettingsUseCases interface {
@@ -56,7 +57,7 @@ func (s *GuestSettingsService) UpdateGuestSettings(
 		return domain.GuestSettings{}, tenantctx.ErrMissing
 	}
 
-	settings, err := domain.NewGuestSettings(input.EventID, tenantPublicID, input.PageCompositions)
+	settings, err := domain.NewGuestSettings(input.EventID, tenantPublicID, input.PageCompositions, input.EventPageComponents)
 	if err != nil {
 		return domain.GuestSettings{}, err
 	}

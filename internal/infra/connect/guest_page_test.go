@@ -339,6 +339,7 @@ func TestOpenGuestPage(t *testing.T) {
 		PageCompositions: []domain.PageComposition{
 			{Kind: "entrance", Components: []domain.Component{domain.ComponentStaffMessages, domain.ComponentCrowd}},
 		},
+		EventPageComponents: []domain.Component{domain.ComponentCrowd, domain.ComponentGuideMap},
 	}}}
 
 	routes, err := RoutesWithVerifier(
@@ -367,8 +368,9 @@ func TestOpenGuestPage(t *testing.T) {
 	}
 
 	defaults := []guestv1.GuestComponent{
-		guestv1.GuestComponent_GUEST_COMPONENT_CROWD,
+		guestv1.GuestComponent_GUEST_COMPONENT_GUIDE_MAP,
 		guestv1.GuestComponent_GUEST_COMPONENT_QUEUES,
+		guestv1.GuestComponent_GUEST_COMPONENT_CROWD,
 		guestv1.GuestComponent_GUEST_COMPONENT_STAFF_MESSAGES,
 	}
 
@@ -412,11 +414,25 @@ func TestOpenGuestPage(t *testing.T) {
 		}
 	})
 
-	t.Run("a missing event ID or QR location ID is an invalid argument", func(t *testing.T) {
+	t.Run("answers the event page composition without counting an open without a QR location", func(t *testing.T) {
+		before := len(readModel.recordedQrAccesses())
+
+		want := []guestv1.GuestComponent{guestv1.GuestComponent_GUEST_COMPONENT_CROWD, guestv1.GuestComponent_GUEST_COMPONENT_GUIDE_MAP}
+		if got := open(t, testEventPublicID, "", "session-a"); !slices.Equal(got, want) {
+			t.Errorf("OpenGuestPage() components = %v, want %v", got, want)
+		}
+
+		if got := open(t, otherEventPublicID, "", "session-a"); !slices.Equal(got, defaults) {
+			t.Errorf("OpenGuestPage() components = %v, want %v", got, defaults)
+		}
+
+		if after := len(readModel.recordedQrAccesses()); after != before {
+			t.Errorf("recorded QR accesses = %d, want %d", after, before)
+		}
+	})
+
+	t.Run("a missing event ID is an invalid argument", func(t *testing.T) {
 		_, err := client.OpenGuestPage(ctx, &guestv1.OpenGuestPageRequest{QrLocationId: "qr-east"})
 		assertConnectError(t, err, connectrpc.CodeInvalidArgument, "event ID is required")
-
-		_, err = client.OpenGuestPage(ctx, &guestv1.OpenGuestPageRequest{EventId: testEventPublicID})
-		assertConnectError(t, err, connectrpc.CodeInvalidArgument, "QR location ID is required")
 	})
 }
