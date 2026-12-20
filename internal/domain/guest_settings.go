@@ -21,6 +21,7 @@ const (
 	ComponentCrowd
 	ComponentQueues
 	ComponentStaffMessages
+	ComponentGuideMap
 )
 
 type PageComposition struct {
@@ -29,9 +30,10 @@ type PageComposition struct {
 }
 
 type GuestSettings struct {
-	EventID          string
-	TenantPublicID   string
-	PageCompositions []PageComposition
+	EventID             string
+	TenantPublicID      string
+	PageCompositions    []PageComposition
+	EventPageComponents []Component
 }
 
 type EventTenant struct {
@@ -40,14 +42,18 @@ type EventTenant struct {
 }
 
 func DefaultComponents() []Component {
-	return []Component{ComponentCrowd, ComponentQueues, ComponentStaffMessages}
+	return []Component{ComponentGuideMap, ComponentQueues, ComponentCrowd, ComponentStaffMessages}
 }
 
 func DefaultGuestSettings(eventID string) GuestSettings {
-	return GuestSettings{EventID: eventID, TenantPublicID: "", PageCompositions: nil}
+	return GuestSettings{EventID: eventID, TenantPublicID: "", PageCompositions: nil, EventPageComponents: nil}
 }
 
-func NewGuestSettings(eventID, tenantPublicID string, compositions []PageComposition) (GuestSettings, error) {
+func NewGuestSettings(
+	eventID, tenantPublicID string,
+	compositions []PageComposition,
+	eventPageComponents []Component,
+) (GuestSettings, error) {
 	kinds := make(map[string]struct{}, len(compositions))
 
 	for _, composition := range compositions {
@@ -65,18 +71,35 @@ func NewGuestSettings(eventID, tenantPublicID string, compositions []PageComposi
 			return GuestSettings{}, ErrComponentsRequired
 		}
 
-		for i, component := range composition.Components {
-			if component < ComponentCrowd || component > ComponentStaffMessages {
-				return GuestSettings{}, ErrComponentUnspecified
-			}
-
-			if slices.Contains(composition.Components[:i], component) {
-				return GuestSettings{}, ErrDuplicateComponent
-			}
+		if err := validateComponents(composition.Components); err != nil {
+			return GuestSettings{}, err
 		}
 	}
 
-	return GuestSettings{EventID: eventID, TenantPublicID: tenantPublicID, PageCompositions: compositions}, nil
+	if err := validateComponents(eventPageComponents); err != nil {
+		return GuestSettings{}, err
+	}
+
+	return GuestSettings{
+		EventID:             eventID,
+		TenantPublicID:      tenantPublicID,
+		PageCompositions:    compositions,
+		EventPageComponents: eventPageComponents,
+	}, nil
+}
+
+func validateComponents(components []Component) error {
+	for i, component := range components {
+		if component < ComponentCrowd || component > ComponentGuideMap {
+			return ErrComponentUnspecified
+		}
+
+		if slices.Contains(components[:i], component) {
+			return ErrDuplicateComponent
+		}
+	}
+
+	return nil
 }
 
 func (s GuestSettings) Components(kind string) []Component {
@@ -87,4 +110,12 @@ func (s GuestSettings) Components(kind string) []Component {
 	}
 
 	return DefaultComponents()
+}
+
+func (s GuestSettings) EventComponents() []Component {
+	if len(s.EventPageComponents) == 0 {
+		return DefaultComponents()
+	}
+
+	return s.EventPageComponents
 }

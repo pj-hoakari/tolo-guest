@@ -361,17 +361,56 @@ func TestOpenGuestPage(t *testing.T) {
 		}
 	})
 
-	t.Run("rejects a missing event ID or QR location ID", func(t *testing.T) {
+	t.Run("answers the stored event page composition without counting an open without a QR location", func(t *testing.T) {
+		t.Parallel()
+
+		eventPage := []domain.Component{domain.ComponentCrowd, domain.ComponentGuideMap}
+		withEventPage := settings
+		withEventPage.EventPageComponents = eventPage
+
+		service, mocks := newGuestReadModelService(t)
+		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(withEventPage, nil)
+
+		open(t, service, "", "session-a", eventPage)
+	})
+
+	t.Run("answers the default composition for an event page without a stored composition", func(t *testing.T) {
+		t.Parallel()
+
+		service, mocks := newGuestReadModelService(t)
+		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(settings, nil)
+
+		open(t, service, "", "session-a", domain.DefaultComponents())
+	})
+
+	t.Run("answers the default composition for the event page of an event without settings", func(t *testing.T) {
+		t.Parallel()
+
+		service, mocks := newGuestReadModelService(t)
+		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(domain.GuestSettings{}, repository.ErrGuestSettingsNotFound)
+
+		open(t, service, "", "session-a", domain.DefaultComponents())
+	})
+
+	t.Run("reports a failed read of the settings for the event page", func(t *testing.T) {
+		t.Parallel()
+
+		service, mocks := newGuestReadModelService(t)
+		unavailable := errors.New("database unavailable")
+		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(domain.GuestSettings{}, unavailable)
+
+		if _, err := service.OpenGuestPage(ctx, testEventPublicID, "", "session-a"); !errors.Is(err, unavailable) {
+			t.Errorf("OpenGuestPage() error = %v, want %v", err, unavailable)
+		}
+	})
+
+	t.Run("rejects a missing event ID", func(t *testing.T) {
 		t.Parallel()
 
 		service, _ := newGuestReadModelService(t)
 
 		if _, err := service.OpenGuestPage(ctx, "", "qr-east", "session-a"); !errors.Is(err, domain.ErrEventIDRequired) {
 			t.Errorf("OpenGuestPage() error = %v, want %v", err, domain.ErrEventIDRequired)
-		}
-
-		if _, err := service.OpenGuestPage(ctx, testEventPublicID, "", "session-a"); !errors.Is(err, domain.ErrQrLocationIDRequired) {
-			t.Errorf("OpenGuestPage() error = %v, want %v", err, domain.ErrQrLocationIDRequired)
 		}
 	})
 }

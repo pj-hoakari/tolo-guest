@@ -52,6 +52,7 @@ enum GuestComponent {
   GUEST_COMPONENT_CROWD = 1;
   GUEST_COMPONENT_QUEUES = 2;
   GUEST_COMPONENT_STAFF_MESSAGES = 3;
+  GUEST_COMPONENT_GUIDE_MAP = 4;
 }
 
 enum CrowdLevel {
@@ -251,11 +252,13 @@ message GetGuestSettingsRequest {
 message UpdateGuestSettingsRequest {
   string event_id = 1;
   repeated PageComposition page_compositions = 2;
+  repeated GuestComponent event_page_components = 3;
 }
 
 message GuestSettings {
   string event_id = 1;
   repeated PageComposition page_compositions = 2;
+  repeated GuestComponent event_page_components = 3;
 }
 
 message PageComposition {

@@ -33,7 +33,12 @@ func (s *GuestReadModelService) OpenGuestPage(
 	}
 
 	if qrLocationID == "" {
-		return nil, domain.ErrQrLocationIDRequired
+		settings, err := findGuestSettings(ctx, s.settings, eventID)
+		if err != nil {
+			return nil, err
+		}
+
+		return settings.EventComponents(), nil
 	}
 
 	locations, err := s.readModel.FindQrLocations(ctx, eventID)

@@ -18,6 +18,7 @@ var componentValues = map[domain.Component]string{
 	domain.ComponentCrowd:         "crowd",
 	domain.ComponentQueues:        "queues",
 	domain.ComponentStaffMessages: "staff_messages",
+	domain.ComponentGuideMap:      "guide_map",
 }
 
 type PostgresGuestSettingsRepository struct {
@@ -29,8 +30,9 @@ func NewPostgresGuestSettingsRepository(db *sqlx.DB) *PostgresGuestSettingsRepos
 }
 
 type guestSettingsRow struct {
-	TenantPublicID   string `db:"tenant_public_id"`
-	PageCompositions []byte `db:"page_compositions"`
+	TenantPublicID      string `db:"tenant_public_id"`
+	PageCompositions    []byte `db:"page_compositions"`
+	EventPageComponents []byte `db:"event_page_components"`
 }
 
 type pageCompositionDocument struct {
@@ -42,7 +44,7 @@ func (r *PostgresGuestSettingsRepository) Find(ctx context.Context, eventID stri
 	var row guestSettingsRow
 
 	err := sqlx.GetContext(ctx, Executor(ctx, r.db), &row, `
-		SELECT tenant_public_id, page_compositions
+		SELECT tenant_public_id, page_compositions, event_page_components
 		FROM guest_settings
 		WHERE event_id = $1`, eventID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -65,33 +67,37 @@ func (r *PostgresGuestSettingsRepository) Find(ctx context.Context, eventID stri
 	compositions := make([]domain.PageComposition, 0, len(documents))
 
 	for _, document := range documents {
-		components := make([]domain.Component, 0, len(document.Components))
-
-		for _, value := range document.Components {
-			component, err := storedComponent(value)
-			if err != nil {
-				return domain.GuestSettings{}, err
-			}
-
-			components = append(components, component)
+		components, err := storedComponents(document.Components)
+		if err != nil {
+			return domain.GuestSettings{}, err
 		}
 
 		compositions = append(compositions, domain.PageComposition{Kind: document.Kind, Components: components})
 	}
 
-	return domain.GuestSettings{EventID: eventID, TenantPublicID: row.TenantPublicID, PageCompositions: compositions}, nil
+	var eventPageValues []string
+	if err := json.Unmarshal(row.EventPageComponents, &eventPageValues); err != nil {
+		return domain.GuestSettings{}, fmt.Errorf("decode event page components: %w", err)
+	}
+
+	eventPageComponents, err := storedComponents(eventPageValues)
+	if err != nil {
+		return domain.GuestSettings{}, err
+	}
+
+	return domain.GuestSettings{
+		EventID:             eventID,
+		TenantPublicID:      row.TenantPublicID,
+		PageCompositions:    compositions,
+		EventPageComponents: eventPageComponents,
+	}, nil
 }
 
 func (r *PostgresGuestSettingsRepository) Save(ctx context.Context, settings domain.GuestSettings) error {
 	documents := make([]pageCompositionDocument, 0, len(settings.PageCompositions))
 
 	for _, composition := range settings.PageCompositions {
-		components := make([]string, 0, len(composition.Components))
-		for _, component := range composition.Components {
-			components = append(components, componentValues[component])
-		}
-
-		documents = append(documents, pageCompositionDocument{Kind: composition.Kind, Components: components})
+		documents = append(documents, pageCompositionDocument{Kind: composition.Kind, Components: componentStrings(composition.Components)})
 	}
 
 	compositions, err := json.Marshal(documents)
@@ -99,13 +105,20 @@ func (r *PostgresGuestSettingsRepository) Save(ctx context.Context, settings dom
 		return fmt.Errorf("encode page compositions: %w", err)
 	}
 
+	eventPageComponents, err := json.Marshal(componentStrings(settings.EventPageComponents))
+	if err != nil {
+		return fmt.Errorf("encode event page components: %w", err)
+	}
+
 	result, err := Executor(ctx, r.db).ExecContext(ctx, `
-		INSERT INTO guest_settings (event_id, tenant_public_id, page_compositions)
-		VALUES ($1, $2, $3)
+		INSERT INTO guest_settings (event_id, tenant_public_id, page_compositions, event_page_components)
+		VALUES ($1, $2, $3, $4)
 		ON CONFLICT (event_id) DO UPDATE
-		SET page_compositions = EXCLUDED.page_compositions, updated_at = now()
+		SET page_compositions = EXCLUDED.page_compositions,
+			event_page_components = EXCLUDED.event_page_components,
+			updated_at = now()
 		WHERE guest_settings.tenant_public_id = EXCLUDED.tenant_public_id`,
-		settings.EventID, settings.TenantPublicID, compositions)
+		settings.EventID, settings.TenantPublicID, compositions, eventPageComponents)
 	if err != nil {
 		return fmt.Errorf("upsert guest settings: %w", err)
 	}
@@ -150,4 +163,28 @@ func storedComponent(value string) (domain.Component, error) {
 	}
 
 	return component, nil
+}
+
+func storedComponents(values []string) ([]domain.Component, error) {
+	components := make([]domain.Component, 0, len(values))
+
+	for _, value := range values {
+		component, err := storedComponent(value)
+		if err != nil {
+			return nil, err
+		}
+
+		components = append(components, component)
+	}
+
+	return components, nil
+}
+
+func componentStrings(components []domain.Component) []string {
+	values := make([]string, 0, len(components))
+	for _, component := range components {
+		values = append(values, componentValues[component])
+	}
+
+	return values
 }

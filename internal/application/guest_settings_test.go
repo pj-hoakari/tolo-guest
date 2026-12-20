@@ -74,17 +74,24 @@ func TestUpdateGuestSettings(t *testing.T) {
 	t.Parallel()
 
 	compositions := []domain.PageComposition{{Kind: "exit", Components: []domain.Component{domain.ComponentQueues}}}
+	eventPage := []domain.Component{domain.ComponentCrowd, domain.ComponentGuideMap}
 
 	t.Run("saves the settings under the tenant of the token", func(t *testing.T) {
 		t.Parallel()
 
 		service, settings := newGuestSettingsService(t)
-		want := domain.GuestSettings{EventID: testEventPublicID, TenantPublicID: testTenantPublicID, PageCompositions: compositions}
+		want := domain.GuestSettings{
+			EventID:             testEventPublicID,
+			TenantPublicID:      testTenantPublicID,
+			PageCompositions:    compositions,
+			EventPageComponents: eventPage,
+		}
 		settings.EXPECT().Save(gomock.Any(), want).Return(nil)
 
 		got, err := service.UpdateGuestSettings(withEventToken(testEventPublicID), application.UpdateGuestSettingsInput{
-			EventID:          testEventPublicID,
-			PageCompositions: compositions,
+			EventID:             testEventPublicID,
+			PageCompositions:    compositions,
+			EventPageComponents: eventPage,
 		})
 		if err != nil {
 			t.Fatalf("UpdateGuestSettings() error = %v", err)
