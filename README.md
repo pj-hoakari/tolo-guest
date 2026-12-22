@@ -1,5 +1,9 @@
 # tolo-guest
 
+ゲスト用ページに、会場の混雑、行列、スタッフからのメッセージ、案内マップを返すサービス（`tolo.guest.v1`）  
+混雑と行列は Observation から、メッセージは Operation から受け取って DB に保存し、ゲストには DB の内容を返す  
+仕様は [docs/guest_service_spec.md](docs/guest_service_spec.md) にある
+
 ## 開発
 
 ### セットアップ
