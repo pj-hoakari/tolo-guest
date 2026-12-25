@@ -127,8 +127,8 @@ github.com/pj-hoakari/tolo-observation v0.15.1 h1:zhnDcaC8ptS84P9+plWSvK13s01r6a
 github.com/pj-hoakari/tolo-observation v0.15.1/go.mod h1:7wNgMeyUuh/0lS0xv4z6jMirUfIWaHZ6J0n+NC3c7BE=
 github.com/pj-hoakari/tolo-operation v0.5.0 h1:raODyR++DsN7NBcWJi8xkZySv7B6pWUBCmbTrinOGJE=
 github.com/pj-hoakari/tolo-operation v0.5.0/go.mod h1:WzCxhbvV1Li8fC3r8bTT1rZfEE4Yqc8/fAAiQTQQ8bg=
-github.com/pj-hoakari/tolo-tenant-management v0.12.2-0.20261225063540-f20b2d85eda4 h1:0Hua76j836EdioBs9BtMqwqlSW9XB6ky8fi0vG6gOms=
-github.com/pj-hoakari/tolo-tenant-management v0.12.2-0.20261225063540-f20b2d85eda4/go.mod h1:pQBxN7vhBNQyf8ZRxECldleCiwSNRafLnyfYhU6Ps5A=
+github.com/pj-hoakari/tolo-tenant-management v0.13.0 h1:mekx0HwCdwCE1ZVbgvGzj+3zhdm9buE00kfcbDI16XI=
+github.com/pj-hoakari/tolo-tenant-management v0.13.0/go.mod h1:pQBxN7vhBNQyf8ZRxECldleCiwSNRafLnyfYhU6Ps5A=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/power-devops/perfstat v0.0.0-20240221224432-82ca36839d55 h1:o4JXh1EVt9k/+g42oCprj/FisM4qX9L3sZB3upGN2ZU=
 github.com/power-devops/perfstat v0.0.0-20240221224432-82ca36839d55/go.mod h1:OmDBASR4679mdNQnz2pUhc2G8CO2JrUAVFDRBDP/hJE=

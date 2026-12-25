@@ -24,7 +24,7 @@ require (
 	github.com/pj-hoakari/tolo-kernel-proto v0.4.0
 	github.com/pj-hoakari/tolo-observation v0.15.1
 	github.com/pj-hoakari/tolo-operation v0.5.0
-	github.com/pj-hoakari/tolo-tenant-management v0.12.2-0.20261225063540-f20b2d85eda4
+	github.com/pj-hoakari/tolo-tenant-management v0.13.0
 	github.com/testcontainers/testcontainers-go v0.45.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.45.0
 	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.73.0
