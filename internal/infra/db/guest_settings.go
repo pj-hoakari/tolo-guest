@@ -135,6 +135,18 @@ func (r *PostgresGuestSettingsRepository) Save(ctx context.Context, settings dom
 	return nil
 }
 
+func (r *PostgresGuestSettingsRepository) RegisterEventTenant(ctx context.Context, tenant domain.EventTenant) error {
+	if _, err := Executor(ctx, r.db).ExecContext(ctx, `
+		INSERT INTO guest_settings (event_id, tenant_public_id, page_compositions, event_page_components)
+		VALUES ($1, $2, '[]', '[]')
+		ON CONFLICT (event_id) DO NOTHING`,
+		tenant.EventID, tenant.TenantPublicID); err != nil {
+		return fmt.Errorf("insert event tenant: %w", err)
+	}
+
+	return nil
+}
+
 func (r *PostgresGuestSettingsRepository) ListEventTenants(ctx context.Context) ([]domain.EventTenant, error) {
 	var rows []struct {
 		EventID        string `db:"event_id"`
