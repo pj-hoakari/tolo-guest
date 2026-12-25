@@ -98,6 +98,21 @@ func (mr *MockGuestReadModelRepositoryMockRecorder) FindDisplayNames(ctx, eventI
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindDisplayNames", reflect.TypeOf((*MockGuestReadModelRepository)(nil).FindDisplayNames), ctx, eventID)
 }
 
+// FindEventName mocks base method.
+func (m *MockGuestReadModelRepository) FindEventName(ctx context.Context, eventID string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindEventName", ctx, eventID)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindEventName indicates an expected call of FindEventName.
+func (mr *MockGuestReadModelRepositoryMockRecorder) FindEventName(ctx, eventID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindEventName", reflect.TypeOf((*MockGuestReadModelRepository)(nil).FindEventName), ctx, eventID)
+}
+
 // FindGuideMap mocks base method.
 func (m *MockGuestReadModelRepository) FindGuideMap(ctx context.Context, eventID string) (domain.GuideMap, error) {
 	m.ctrl.T.Helper()
@@ -199,6 +214,20 @@ func (m *MockGuestReadModelRepository) SaveDisplayNames(ctx context.Context, nam
 func (mr *MockGuestReadModelRepositoryMockRecorder) SaveDisplayNames(ctx, names any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveDisplayNames", reflect.TypeOf((*MockGuestReadModelRepository)(nil).SaveDisplayNames), ctx, names)
+}
+
+// SaveEventName mocks base method.
+func (m *MockGuestReadModelRepository) SaveEventName(ctx context.Context, eventID, name string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SaveEventName", ctx, eventID, name)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SaveEventName indicates an expected call of SaveEventName.
+func (mr *MockGuestReadModelRepositoryMockRecorder) SaveEventName(ctx, eventID, name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveEventName", reflect.TypeOf((*MockGuestReadModelRepository)(nil).SaveEventName), ctx, eventID, name)
 }
 
 // SaveGuideMap mocks base method.

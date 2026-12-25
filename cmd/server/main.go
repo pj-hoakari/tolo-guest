@@ -76,6 +76,11 @@ func run() error {
 		return errors.New("GRAPH_AUTHORING_URL is required")
 	}
 
+	tenantManagementURL := os.Getenv("TENANT_MANAGEMENT_URL")
+	if tenantManagementURL == "" {
+		return errors.New("TENANT_MANAGEMENT_URL is required")
+	}
+
 	reconcileInterval, err := time.ParseDuration(getenv("RECONCILE_INTERVAL", defaultReconcileInterval.String()))
 	if err != nil {
 		return fmt.Errorf("read RECONCILE_INTERVAL: %w", err)
@@ -125,6 +130,7 @@ func run() error {
 		guestSettings,
 		observation,
 		connectinfra.NewOperationClient(upstream, operationURL),
+		connectinfra.NewTenantManagementClient(upstream, tenantManagementURL),
 		graphAuthoring,
 		graphAuthoring,
 		graphAuthoring,

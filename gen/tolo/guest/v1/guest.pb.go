@@ -349,6 +349,7 @@ func (x *OpenGuestPageRequest) GetSessionId() string {
 type OpenGuestPageResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Components    []GuestComponent       `protobuf:"varint,1,rep,packed,name=components,proto3,enum=tolo.guest.v1.GuestComponent" json:"components,omitempty"`
+	EventName     string                 `protobuf:"bytes,2,opt,name=event_name,json=eventName,proto3" json:"event_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -388,6 +389,13 @@ func (x *OpenGuestPageResponse) GetComponents() []GuestComponent {
 		return x.Components
 	}
 	return nil
+}
+
+func (x *OpenGuestPageResponse) GetEventName() string {
+	if x != nil {
+		return x.EventName
+	}
+	return ""
 }
 
 type GetCrowdRequest struct {
@@ -2303,11 +2311,13 @@ const file_tolo_guest_v1_guest_proto_rawDesc = "" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12$\n" +
 	"\x0eqr_location_id\x18\x02 \x01(\tR\fqrLocationId\x12\x1d\n" +
 	"\n" +
-	"session_id\x18\x04 \x01(\tR\tsessionIdJ\x04\b\x03\x10\x04R\x04kind\"V\n" +
+	"session_id\x18\x04 \x01(\tR\tsessionIdJ\x04\b\x03\x10\x04R\x04kind\"u\n" +
 	"\x15OpenGuestPageResponse\x12=\n" +
 	"\n" +
 	"components\x18\x01 \x03(\x0e2\x1d.tolo.guest.v1.GuestComponentR\n" +
-	"components\"H\n" +
+	"components\x12\x1d\n" +
+	"\n" +
+	"event_name\x18\x02 \x01(\tR\teventName\"H\n" +
 	"\x0fGetCrowdRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x1a\n" +
 	"\blanguage\x18\x02 \x01(\tR\blanguage\"u\n" +

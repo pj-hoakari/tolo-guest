@@ -12,11 +12,16 @@ import (
 )
 
 type GuestPageUseCases interface {
-	OpenGuestPage(ctx context.Context, eventID, qrLocationID, sessionID string) ([]domain.Component, error)
+	OpenGuestPage(ctx context.Context, eventID, qrLocationID, sessionID string) (OpenGuestPageView, error)
 	GetCrowd(ctx context.Context, eventID, language string) (domain.CrowdView, error)
 	GetQueues(ctx context.Context, eventID, language string) (domain.QueuesView, error)
 	ListGuestMessages(ctx context.Context, eventID string) ([]domain.GuestMessage, error)
 	GetGuideMap(ctx context.Context, eventID, qrLocationID string) (GuideMapView, error)
+}
+
+type OpenGuestPageView struct {
+	EventName  string
+	Components []domain.Component
 }
 
 type GuideMapView struct {
@@ -27,11 +32,28 @@ type GuideMapView struct {
 func (s *GuestReadModelService) OpenGuestPage(
 	ctx context.Context,
 	eventID, qrLocationID, sessionID string,
-) ([]domain.Component, error) {
+) (OpenGuestPageView, error) {
 	if eventID == "" {
-		return nil, domain.ErrEventIDRequired
+		return OpenGuestPageView{}, domain.ErrEventIDRequired
 	}
 
+	name, err := s.readModel.FindEventName(ctx, eventID)
+	if err != nil {
+		return OpenGuestPageView{}, fmt.Errorf("find event name: %w", err)
+	}
+
+	components, err := s.openComposition(ctx, eventID, qrLocationID, sessionID)
+	if err != nil {
+		return OpenGuestPageView{}, err
+	}
+
+	return OpenGuestPageView{EventName: name, Components: components}, nil
+}
+
+func (s *GuestReadModelService) openComposition(
+	ctx context.Context,
+	eventID, qrLocationID, sessionID string,
+) ([]domain.Component, error) {
 	if qrLocationID == "" {
 		settings, err := findGuestSettings(ctx, s.settings, eventID)
 		if err != nil {

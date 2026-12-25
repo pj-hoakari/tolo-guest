@@ -96,6 +96,46 @@ func (mr *MockGuestMessageSourceMockRecorder) ListGuestMessages(ctx, tenantPubli
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListGuestMessages", reflect.TypeOf((*MockGuestMessageSource)(nil).ListGuestMessages), ctx, tenantPublicID, eventID)
 }
 
+// MockEventNameSource is a mock of EventNameSource interface.
+type MockEventNameSource struct {
+	ctrl     *gomock.Controller
+	recorder *MockEventNameSourceMockRecorder
+	isgomock struct{}
+}
+
+// MockEventNameSourceMockRecorder is the mock recorder for MockEventNameSource.
+type MockEventNameSourceMockRecorder struct {
+	mock *MockEventNameSource
+}
+
+// NewMockEventNameSource creates a new mock instance.
+func NewMockEventNameSource(ctrl *gomock.Controller) *MockEventNameSource {
+	mock := &MockEventNameSource{ctrl: ctrl}
+	mock.recorder = &MockEventNameSourceMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockEventNameSource) EXPECT() *MockEventNameSourceMockRecorder {
+	return m.recorder
+}
+
+// GetEventName mocks base method.
+func (m *MockEventNameSource) GetEventName(ctx context.Context, tenantPublicID, eventID string) (string, bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetEventName", ctx, tenantPublicID, eventID)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetEventName indicates an expected call of GetEventName.
+func (mr *MockEventNameSourceMockRecorder) GetEventName(ctx, tenantPublicID, eventID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetEventName", reflect.TypeOf((*MockEventNameSource)(nil).GetEventName), ctx, tenantPublicID, eventID)
+}
+
 // MockDisplayNameSource is a mock of DisplayNameSource interface.
 type MockDisplayNameSource struct {
 	ctrl     *gomock.Controller

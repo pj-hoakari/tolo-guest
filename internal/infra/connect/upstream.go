@@ -15,6 +15,8 @@ import (
 	"github.com/pj-hoakari/tolo-observation/gen/tolo/observation/v1/observationv1connect"
 	operationv1 "github.com/pj-hoakari/tolo-operation/gen/tolo/operation/v1"
 	"github.com/pj-hoakari/tolo-operation/gen/tolo/operation/v1/operationv1connect"
+	tenantv1 "github.com/pj-hoakari/tolo-tenant-management/gen/tolo/tenant/v1"
+	"github.com/pj-hoakari/tolo-tenant-management/gen/tolo/tenant/v1/tenantv1connect"
 
 	"github.com/pj-hoakari/tolo-guest/internal/application"
 	"github.com/pj-hoakari/tolo-guest/internal/domain"
@@ -192,6 +194,27 @@ func (c *OperationClient) ListGuestMessages(ctx context.Context, tenantPublicID,
 	}
 
 	return messages, nil
+}
+
+type TenantManagementClient struct {
+	client tenantv1connect.TenantServiceClient
+}
+
+func NewTenantManagementClient(httpClient connecthttp.HTTPClient, gatewayURL string) *TenantManagementClient {
+	return &TenantManagementClient{client: tenantv1connect.NewTenantServiceClient(newGatewayClient(httpClient, gatewayURL))}
+}
+
+func (c *TenantManagementClient) GetEventName(ctx context.Context, tenantPublicID, eventID string) (string, bool, error) {
+	res, err := c.client.GetEvent(ctx, &tenantv1.GetEventRequest{EventId: eventID, TenantId: tenantPublicID})
+	if connectrpc.CodeOf(err) == connectrpc.CodeNotFound {
+		return "", false, nil
+	}
+
+	if err != nil {
+		return "", false, fmt.Errorf("call GetEvent: %w", err)
+	}
+
+	return res.GetEvent().GetName(), true, nil
 }
 
 type GraphAuthoringClient struct {

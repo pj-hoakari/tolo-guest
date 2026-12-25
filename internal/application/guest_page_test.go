@@ -238,8 +238,8 @@ func TestOpenGuestPage(t *testing.T) {
 			t.Fatalf("OpenGuestPage() error = %v", err)
 		}
 
-		if !reflect.DeepEqual(got, want) {
-			t.Errorf("OpenGuestPage() = %v, want %v", got, want)
+		if got.EventName != "夏祭り" || !reflect.DeepEqual(got.Components, want) {
+			t.Errorf("OpenGuestPage() = %+v, want the event name and %v", got, want)
 		}
 	}
 
@@ -247,6 +247,7 @@ func TestOpenGuestPage(t *testing.T) {
 		t.Parallel()
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
 		mocks.readModel.EXPECT().FindQrLocations(gomock.Any(), testEventPublicID).Return(locations, nil)
 		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(settings, nil)
 		mocks.accesses.EXPECT().RecordQrAccess(gomock.Any(), access("qr-east")).Return(nil)
@@ -258,6 +259,7 @@ func TestOpenGuestPage(t *testing.T) {
 		t.Parallel()
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
 		mocks.readModel.EXPECT().FindQrLocations(gomock.Any(), testEventPublicID).Return(locations, nil).AnyTimes()
 		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(settings, nil).AnyTimes()
 		mocks.accesses.EXPECT().RecordQrAccess(gomock.Any(), access("qr-east")).Return(nil)
@@ -278,6 +280,7 @@ func TestOpenGuestPage(t *testing.T) {
 		t.Parallel()
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
 		mocks.readModel.EXPECT().FindQrLocations(gomock.Any(), testEventPublicID).Return(locations, nil).AnyTimes()
 		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(settings, nil).AnyTimes()
 		mocks.accesses.EXPECT().RecordQrAccess(gomock.Any(), access("qr-east")).Return(nil).Times(2)
@@ -292,6 +295,7 @@ func TestOpenGuestPage(t *testing.T) {
 		t.Parallel()
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
 		mocks.readModel.EXPECT().FindQrLocations(gomock.Any(), testEventPublicID).Return(locations, nil).Times(2)
 		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(settings, nil).Times(2)
 
@@ -303,6 +307,7 @@ func TestOpenGuestPage(t *testing.T) {
 		t.Parallel()
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
 		mocks.readModel.EXPECT().FindQrLocations(gomock.Any(), testEventPublicID).Return(locations, nil)
 		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(settings, nil)
 		mocks.accesses.EXPECT().RecordQrAccess(gomock.Any(), access("qr-hall")).Return(nil)
@@ -314,6 +319,7 @@ func TestOpenGuestPage(t *testing.T) {
 		t.Parallel()
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
 		mocks.readModel.EXPECT().FindQrLocations(gomock.Any(), testEventPublicID).Return(locations, nil)
 
 		open(t, service, "qr-unknown", "session-a", domain.DefaultComponents())
@@ -323,6 +329,7 @@ func TestOpenGuestPage(t *testing.T) {
 		t.Parallel()
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
 		mocks.readModel.EXPECT().FindQrLocations(gomock.Any(), testEventPublicID).Return(domain.QrLocations{}, repository.ErrQrLocationsNotFound)
 
 		open(t, service, "qr-east", "session-a", domain.DefaultComponents())
@@ -332,6 +339,7 @@ func TestOpenGuestPage(t *testing.T) {
 		t.Parallel()
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
 		mocks.readModel.EXPECT().FindQrLocations(gomock.Any(), testEventPublicID).Return(locations, nil)
 		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(domain.GuestSettings{}, repository.ErrGuestSettingsNotFound)
 
@@ -342,6 +350,7 @@ func TestOpenGuestPage(t *testing.T) {
 		t.Parallel()
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
 		mocks.readModel.EXPECT().FindQrLocations(gomock.Any(), testEventPublicID).Return(locations, nil)
 		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(settings, nil)
 		mocks.accesses.EXPECT().RecordQrAccess(gomock.Any(), access("qr-east")).Return(errors.New("database unavailable"))
@@ -353,6 +362,8 @@ func TestOpenGuestPage(t *testing.T) {
 		t.Parallel()
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
+
 		unavailable := errors.New("database unavailable")
 		mocks.readModel.EXPECT().FindQrLocations(gomock.Any(), testEventPublicID).Return(domain.QrLocations{}, unavailable)
 
@@ -369,6 +380,7 @@ func TestOpenGuestPage(t *testing.T) {
 		withEventPage.EventPageComponents = eventPage
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
 		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(withEventPage, nil)
 
 		open(t, service, "", "session-a", eventPage)
@@ -378,6 +390,7 @@ func TestOpenGuestPage(t *testing.T) {
 		t.Parallel()
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
 		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(settings, nil)
 
 		open(t, service, "", "session-a", domain.DefaultComponents())
@@ -387,6 +400,7 @@ func TestOpenGuestPage(t *testing.T) {
 		t.Parallel()
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
 		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(domain.GuestSettings{}, repository.ErrGuestSettingsNotFound)
 
 		open(t, service, "", "session-a", domain.DefaultComponents())
@@ -396,6 +410,8 @@ func TestOpenGuestPage(t *testing.T) {
 		t.Parallel()
 
 		service, mocks := newGuestReadModelService(t)
+		mocks.readModel.EXPECT().FindEventName(gomock.Any(), testEventPublicID).Return("夏祭り", nil).AnyTimes()
+
 		unavailable := errors.New("database unavailable")
 		mocks.settings.EXPECT().Find(gomock.Any(), testEventPublicID).Return(domain.GuestSettings{}, unavailable)
 

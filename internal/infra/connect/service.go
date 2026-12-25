@@ -43,12 +43,12 @@ func (s *GuestPageService) OpenGuestPage(
 	ctx context.Context,
 	req *guestv1.OpenGuestPageRequest,
 ) (*guestv1.OpenGuestPageResponse, error) {
-	composition, err := s.useCases.OpenGuestPage(ctx, req.GetEventId(), req.GetQrLocationId(), req.GetSessionId())
+	view, err := s.useCases.OpenGuestPage(ctx, req.GetEventId(), req.GetQrLocationId(), req.GetSessionId())
 	if err != nil {
 		return nil, connectError(ctx, err)
 	}
 
-	return &guestv1.OpenGuestPageResponse{Components: protoComponentList(composition)}, nil
+	return &guestv1.OpenGuestPageResponse{Components: protoComponentList(view.Components), EventName: view.EventName}, nil
 }
 
 func (s *GuestPageService) GetCrowd(ctx context.Context, req *guestv1.GetCrowdRequest) (*guestv1.GetCrowdResponse, error) {

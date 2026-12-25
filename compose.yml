@@ -38,6 +38,7 @@ services:
             OBSERVATION_URL: http://gateway:8090
             OPERATION_URL: http://gateway:8090
             GRAPH_AUTHORING_URL: http://gateway:8090
+            TENANT_MANAGEMENT_URL: http://gateway:8090
         depends_on:
             migrate:
                 condition: service_completed_successfully
