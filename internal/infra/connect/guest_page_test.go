@@ -28,6 +28,7 @@ type memoryReadModel struct {
 	messages map[string][]domain.GuestMessage
 	qr       map[string]domain.QrLocations
 	maps     map[string]domain.GuideMap
+	events   map[string]string
 	accesses []domain.QrAccess
 }
 
@@ -38,11 +39,12 @@ func newMemoryReadModel() *memoryReadModel {
 		messages: map[string][]domain.GuestMessage{},
 		qr:       map[string]domain.QrLocations{},
 		maps:     map[string]domain.GuideMap{},
+		events:   map[string]string{},
 	}
 }
 
 func newGuestPageUseCases(readModel *memoryReadModel) *application.GuestReadModelService {
-	return application.NewGuestReadModelService(readModel, &memoryGuestSettings{byEvent: map[string]domain.GuestSettings{}}, nil, nil, nil, nil, nil, readModel, application.NewQrOpenLimiter(time.Now))
+	return application.NewGuestReadModelService(readModel, &memoryGuestSettings{byEvent: map[string]domain.GuestSettings{}}, nil, nil, nil, nil, nil, nil, readModel, application.NewQrOpenLimiter(time.Now))
 }
 
 func (m *memoryReadModel) RecordQrAccess(_ context.Context, access domain.QrAccess) error {
@@ -123,6 +125,22 @@ func (m *memoryReadModel) FindDisplayNames(_ context.Context, eventID string) (d
 	}
 
 	return names, nil
+}
+
+func (m *memoryReadModel) SaveEventName(_ context.Context, eventID, name string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.events[eventID] = name
+
+	return nil
+}
+
+func (m *memoryReadModel) FindEventName(_ context.Context, eventID string) (string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	return m.events[eventID], nil
 }
 
 func (m *memoryReadModel) SaveQrLocations(_ context.Context, locations domain.QrLocations) error {
@@ -345,7 +363,7 @@ func TestOpenGuestPage(t *testing.T) {
 	routes, err := RoutesWithVerifier(
 		newTestVerifier(t, internaljwt.JWKS{}),
 		newGuestSettingsUseCases(),
-		application.NewGuestReadModelService(readModel, settings, nil, nil, nil, nil, nil, readModel, application.NewQrOpenLimiter(time.Now)),
+		application.NewGuestReadModelService(readModel, settings, nil, nil, nil, nil, nil, nil, readModel, application.NewQrOpenLimiter(time.Now)),
 	)
 	if err != nil {
 		t.Fatalf("RoutesWithVerifier() error = %v", err)
@@ -389,6 +407,21 @@ func TestOpenGuestPage(t *testing.T) {
 		wantAccesses := []domain.QrAccess{{EventID: testEventPublicID, QrLocationID: "qr-east", TenantPublicID: testTenantPublicID}}
 		if got := readModel.recordedQrAccesses(); !slices.Equal(got, wantAccesses) {
 			t.Errorf("recorded QR accesses = %+v, want %+v", got, wantAccesses)
+		}
+	})
+
+	t.Run("answers the event name and leaves it empty while it is unknown", func(t *testing.T) {
+		_ = readModel.SaveEventName(ctx, testEventPublicID, "夏祭り")
+
+		for eventID, want := range map[string]string{testEventPublicID: "夏祭り", otherEventPublicID: ""} {
+			got, err := client.OpenGuestPage(ctx, &guestv1.OpenGuestPageRequest{EventId: eventID})
+			if err != nil {
+				t.Fatalf("OpenGuestPage() error = %v", err)
+			}
+
+			if got.GetEventName() != want {
+				t.Errorf("OpenGuestPage() event name = %q, want %q", got.GetEventName(), want)
+			}
 		}
 	})
 

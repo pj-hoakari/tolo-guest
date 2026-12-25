@@ -72,6 +72,7 @@ message OpenGuestPageRequest {
 
 message OpenGuestPageResponse {
   repeated GuestComponent components = 1;
+  string event_name = 2;
 }
 
 message GetCrowdRequest {

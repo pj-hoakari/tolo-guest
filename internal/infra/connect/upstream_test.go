@@ -19,6 +19,8 @@ import (
 	"github.com/pj-hoakari/tolo-observation/gen/tolo/observation/v1/observationv1connect"
 	operationv1 "github.com/pj-hoakari/tolo-operation/gen/tolo/operation/v1"
 	"github.com/pj-hoakari/tolo-operation/gen/tolo/operation/v1/operationv1connect"
+	tenantv1 "github.com/pj-hoakari/tolo-tenant-management/gen/tolo/tenant/v1"
+	"github.com/pj-hoakari/tolo-tenant-management/gen/tolo/tenant/v1/tenantv1connect"
 
 	"github.com/pj-hoakari/tolo-guest/internal/application"
 	"github.com/pj-hoakari/tolo-guest/internal/domain"
@@ -433,4 +435,48 @@ func TestGraphAuthoringClient(t *testing.T) {
 
 	assertNewMachineCaller(t, <-fake.calls)
 	<-fake.qrRequests
+}
+
+type fakeTenantService struct {
+	tenantv1connect.UnimplementedTenantServiceHandler
+
+	calls chan upstreamCall
+}
+
+func (f *fakeTenantService) GetEvent(ctx context.Context, req *tenantv1.GetEventRequest) (*tenantv1.GetEventResponse, error) {
+	f.calls <- recordCall(ctx)
+
+	if req.GetEventId() != testEventPublicID {
+		return nil, connectrpc.NewError(connectrpc.CodeNotFound, "event not found")
+	}
+
+	if req.GetTenantId() != testTenantPublicID {
+		return nil, connectrpc.NewError(connectrpc.CodePermissionDenied, "tenant mismatch")
+	}
+
+	return &tenantv1.GetEventResponse{Event: &tenantv1.Event{EventId: testEventPublicID, Name: "夏祭り"}}, nil
+}
+
+func TestTenantManagementClient(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeTenantService{calls: make(chan upstreamCall, 3)}
+	client := NewTenantManagementClient(http.DefaultClient, newGatewayServer(t, func(server *connectrpc.Server) {
+		tenantv1connect.RegisterTenantServiceHandler(server, fake)
+	}))
+
+	name, found, err := client.GetEventName(authorized("Bearer leaked"), testTenantPublicID, testEventPublicID)
+	if name != "夏祭り" || !found || err != nil {
+		t.Errorf("GetEventName() = %q, %v, %v, want the event's name", name, found, err)
+	}
+
+	assertNewMachineCaller(t, <-fake.calls)
+
+	if _, found, err := client.GetEventName(context.Background(), testTenantPublicID, otherEventPublicID); found || err != nil {
+		t.Errorf("GetEventName() of an unknown event = %v, %v, want not found", found, err)
+	}
+
+	if _, _, err := client.GetEventName(context.Background(), "other-tenant", testEventPublicID); connectrpc.CodeOf(err) != connectrpc.CodePermissionDenied {
+		t.Errorf("GetEventName() for another tenant error = %v, want permission denied", err)
+	}
 }

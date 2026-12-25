@@ -93,6 +93,10 @@ func (p publishedGraph) ListGuestMessages(context.Context, string, string) ([]do
 	return nil, nil
 }
 
+func (p publishedGraph) GetEventName(context.Context, string, string) (string, bool, error) {
+	return "", false, nil
+}
+
 func (p publishedGraph) GetDisplayNames(_ context.Context, eventID string) (domain.DisplayNames, bool, error) {
 	if eventID != p.tenant.EventID {
 		return domain.DisplayNames{}, false, nil
@@ -345,7 +349,7 @@ func TestListIssuedUrls(t *testing.T) {
 		},
 	}
 	reconciler := application.NewGuestReadModelService(
-		readModel, settings, graph, graph, graph, graph, graph, readModel, application.NewQrOpenLimiter(time.Now),
+		readModel, settings, graph, graph, graph, graph, graph, graph, readModel, application.NewQrOpenLimiter(time.Now),
 	)
 
 	routes, err := RoutesWithVerifier(

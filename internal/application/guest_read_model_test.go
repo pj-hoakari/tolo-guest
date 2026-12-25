@@ -13,12 +13,21 @@ import (
 	"github.com/pj-hoakari/tolo-guest/internal/repository"
 )
 
+type stubEventNames map[domain.EventTenant]string
+
+func (s stubEventNames) GetEventName(_ context.Context, tenantPublicID, eventID string) (string, bool, error) {
+	name, ok := s[domain.EventTenant{EventID: eventID, TenantPublicID: tenantPublicID}]
+
+	return name, ok, nil
+}
+
 type readModelMocks struct {
 	readModel *MockGuestReadModelRepository
 	settings  *MockGuestSettingsRepository
 	statuses  *MockGuestStatusSource
 	messages  *MockGuestMessageSource
 	names     *MockDisplayNameSource
+	events    stubEventNames
 	qr        *MockQrLocationSource
 	guideMaps *MockGuideMapSource
 	accesses  *MockQrAccessRepository
@@ -35,6 +44,7 @@ func newGuestReadModelService(t *testing.T) (*application.GuestReadModelService,
 		statuses:  NewMockGuestStatusSource(ctrl),
 		messages:  NewMockGuestMessageSource(ctrl),
 		names:     NewMockDisplayNameSource(ctrl),
+		events:    stubEventNames{},
 		qr:        NewMockQrLocationSource(ctrl),
 		guideMaps: NewMockGuideMapSource(ctrl),
 		accesses:  NewMockQrAccessRepository(ctrl),
@@ -42,7 +52,7 @@ func newGuestReadModelService(t *testing.T) (*application.GuestReadModelService,
 	}
 
 	return application.NewGuestReadModelService(
-		mocks.readModel, mocks.settings, mocks.statuses, mocks.messages, mocks.names, mocks.qr, mocks.guideMaps, mocks.accesses,
+		mocks.readModel, mocks.settings, mocks.statuses, mocks.messages, mocks.events, mocks.names, mocks.qr, mocks.guideMaps, mocks.accesses,
 		application.NewQrOpenLimiter(func() time.Time { return *mocks.now }),
 	), mocks
 }
@@ -119,6 +129,9 @@ func TestReconcile(t *testing.T) {
 		mocks.readModel.EXPECT().FindGuideMap(gomock.Any(), testEventPublicID).Return(domain.GuideMap{}, repository.ErrGuideMapNotFound)
 		mocks.guideMaps.EXPECT().GetGuideMap(gomock.Any(), testTenantPublicID, testEventPublicID, "rev-1").Return(&guideMap, true, nil)
 		mocks.readModel.EXPECT().SaveGuideMap(gomock.Any(), guideMap).Return(nil)
+
+		mocks.events[domain.EventTenant{EventID: testEventPublicID, TenantPublicID: testTenantPublicID}] = "夏祭り"
+		mocks.readModel.EXPECT().SaveEventName(gomock.Any(), testEventPublicID, "夏祭り").Return(nil)
 
 		mocks.messages.EXPECT().ListGuestMessages(gomock.Any(), testTenantPublicID, testEventPublicID).Return(messages, nil)
 		mocks.readModel.EXPECT().ReplaceMessages(gomock.Any(), testEventPublicID, messages).Return(nil)

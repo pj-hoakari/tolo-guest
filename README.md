@@ -60,6 +60,7 @@ Compose の `migrate` サービスは `Dockerfile` の `migrate` ターゲット
 | `OBSERVATION_URL` | なし（必須） | 復旧 pull で `GetGuestSnapshot` を、QR 由来の人数計上の送信で `ReportMeasurements` を呼ぶ先。Service Gateway の内部用 listener を指す |
 | `OPERATION_URL` | なし（必須） | 復旧 pull で `ListStaffMessages` を呼ぶ先。Service Gateway の内部用 listener を指す |
 | `GRAPH_AUTHORING_URL` | なし（必須） | 表示名の pull で `GetDisplayNames` を呼ぶ先。Service Gateway の内部用 listener を指す |
+| `TENANT_MANAGEMENT_URL` | なし（必須） | イベント名の pull で `GetEvent` を呼ぶ先。Service Gateway の内部用 listener を指す |
 | `RECONCILE_INTERVAL` | `10m` | 起動後に繰り返す復旧 pull の間隔。Go の `time.ParseDuration` の形式で、正の値をとる |
 | `QR_REPORT_INTERVAL` | `30s` | QR 由来の人数計上を Observation へ送る間隔。形式は `RECONCILE_INTERVAL` と同じ |
 | `LOG_LEVEL` | `info` | ログに出力する最小レベル。`debug`／`info`／`warn`（`warning` も同義）／`error`／`critical` を取り、未知の値ならサーバーは起動しない |

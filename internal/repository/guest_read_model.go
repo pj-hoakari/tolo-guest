@@ -23,6 +23,8 @@ type GuestReadModelRepository interface {
 	ListMessages(ctx context.Context, eventID string) ([]domain.GuestMessage, error)
 	SaveDisplayNames(ctx context.Context, names domain.DisplayNames) error
 	FindDisplayNames(ctx context.Context, eventID string) (domain.DisplayNames, error)
+	SaveEventName(ctx context.Context, eventID, name string) error
+	FindEventName(ctx context.Context, eventID string) (string, error)
 	SaveQrLocations(ctx context.Context, locations domain.QrLocations) error
 	FindQrLocations(ctx context.Context, eventID string) (domain.QrLocations, error)
 	SaveGuideMap(ctx context.Context, guideMap domain.GuideMap) error

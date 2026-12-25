@@ -23,6 +23,10 @@ type GuestMessageSource interface {
 	ListGuestMessages(ctx context.Context, tenantPublicID, eventID string) ([]domain.GuestMessage, error)
 }
 
+type EventNameSource interface {
+	GetEventName(ctx context.Context, tenantPublicID, eventID string) (string, bool, error)
+}
+
 type DisplayNameSource interface {
 	GetDisplayNames(ctx context.Context, eventID string) (domain.DisplayNames, bool, error)
 }
@@ -45,6 +49,7 @@ type GuestReadModelService struct {
 	settings     repository.GuestSettingsRepository
 	statuses     GuestStatusSource
 	messages     GuestMessageSource
+	eventNames   EventNameSource
 	displayNames DisplayNameSource
 	qrLocations  QrLocationSource
 	guideMaps    GuideMapSource
@@ -58,6 +63,7 @@ func NewGuestReadModelService(
 	settings repository.GuestSettingsRepository,
 	statuses GuestStatusSource,
 	messages GuestMessageSource,
+	eventNames EventNameSource,
 	displayNames DisplayNameSource,
 	qrLocations QrLocationSource,
 	guideMaps GuideMapSource,
@@ -69,6 +75,7 @@ func NewGuestReadModelService(
 		settings:     settings,
 		statuses:     statuses,
 		messages:     messages,
+		eventNames:   eventNames,
 		displayNames: displayNames,
 		qrLocations:  qrLocations,
 		guideMaps:    guideMaps,
@@ -132,6 +139,10 @@ func (s *GuestReadModelService) Reconcile(ctx context.Context) error {
 	}
 
 	for _, tenant := range tenants {
+		if err := s.reconcileEventName(ctx, tenant); err != nil {
+			errs = append(errs, fmt.Errorf("reconcile event name of event %s: %w", tenant.EventID, err))
+		}
+
 		if err := s.reconcileMessages(ctx, tenant); err != nil {
 			errs = append(errs, fmt.Errorf("reconcile guest messages of event %s: %w", tenant.EventID, err))
 		}
@@ -187,6 +198,19 @@ func (s *GuestReadModelService) requestDisplayNames(eventID string) {
 	case s.unknownNames <- eventID:
 	default:
 	}
+}
+
+func (s *GuestReadModelService) reconcileEventName(ctx context.Context, tenant domain.EventTenant) error {
+	name, found, err := s.eventNames.GetEventName(ctx, tenant.TenantPublicID, tenant.EventID)
+	if err != nil {
+		return err
+	}
+
+	if !found {
+		return nil
+	}
+
+	return s.readModel.SaveEventName(ctx, tenant.EventID, name)
 }
 
 func (s *GuestReadModelService) reconcileDisplayNames(ctx context.Context, eventID string) (string, error) {
