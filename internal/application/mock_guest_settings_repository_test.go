@@ -71,6 +71,20 @@ func (mr *MockGuestSettingsRepositoryMockRecorder) ListEventTenants(ctx any) *go
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListEventTenants", reflect.TypeOf((*MockGuestSettingsRepository)(nil).ListEventTenants), ctx)
 }
 
+// RegisterEventTenant mocks base method.
+func (m *MockGuestSettingsRepository) RegisterEventTenant(ctx context.Context, tenant domain.EventTenant) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RegisterEventTenant", ctx, tenant)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RegisterEventTenant indicates an expected call of RegisterEventTenant.
+func (mr *MockGuestSettingsRepositoryMockRecorder) RegisterEventTenant(ctx, tenant any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RegisterEventTenant", reflect.TypeOf((*MockGuestSettingsRepository)(nil).RegisterEventTenant), ctx, tenant)
+}
+
 // Save mocks base method.
 func (m *MockGuestSettingsRepository) Save(ctx context.Context, settings domain.GuestSettings) error {
 	m.ctrl.T.Helper()

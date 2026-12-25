@@ -74,6 +74,16 @@ func (s *GuestSettingsService) ListIssuedURLs(ctx context.Context, eventID strin
 		return nil, err
 	}
 
+	tenantPublicID, ok := tenantctx.TenantPublicIDFromContext(ctx)
+	if !ok {
+		return nil, tenantctx.ErrMissing
+	}
+
+	tenant := domain.EventTenant{EventID: eventID, TenantPublicID: tenantPublicID}
+	if err := s.settings.RegisterEventTenant(ctx, tenant); err != nil {
+		return nil, fmt.Errorf("register event tenant: %w", err)
+	}
+
 	locations, err := s.readModel.FindQrLocations(ctx, eventID)
 	if errors.Is(err, repository.ErrQrLocationsNotFound) {
 		return []domain.IssuedURL{}, nil

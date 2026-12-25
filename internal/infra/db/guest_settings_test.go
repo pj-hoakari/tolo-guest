@@ -133,6 +133,78 @@ func TestGuestSettingsRepository(t *testing.T) {
 	})
 }
 
+func TestRegisterEventTenant(t *testing.T) {
+	t.Parallel()
+
+	repo := NewPostgresGuestSettingsRepository(testDB)
+	ctx := context.Background()
+
+	t.Run("lists the tenant of an event without saved settings and keeps the default settings", func(t *testing.T) {
+		tenant := domain.EventTenant{EventID: "register-new-event", TenantPublicID: "register-tenant"}
+		for range 2 {
+			if err := repo.RegisterEventTenant(ctx, tenant); err != nil {
+				t.Fatalf("RegisterEventTenant() error = %v", err)
+			}
+		}
+
+		tenants, err := repo.ListEventTenants(ctx)
+		if err != nil {
+			t.Fatalf("ListEventTenants() error = %v", err)
+		}
+
+		if !slices.Contains(tenants, tenant) {
+			t.Errorf("ListEventTenants() = %v, want it to contain %v", tenants, tenant)
+		}
+
+		got, err := repo.Find(ctx, tenant.EventID)
+		if err != nil {
+			t.Fatalf("Find() error = %v", err)
+		}
+
+		if !slices.Equal(got.EventComponents(), domain.DefaultComponents()) ||
+			!slices.Equal(got.Components("entrance"), domain.DefaultComponents()) {
+			t.Errorf("Find() = %+v, want the default compositions", got)
+		}
+
+		saved := domain.GuestSettings{
+			EventID:             tenant.EventID,
+			TenantPublicID:      tenant.TenantPublicID,
+			PageCompositions:    []domain.PageComposition{},
+			EventPageComponents: []domain.Component{domain.ComponentQueues},
+		}
+		if err := repo.Save(ctx, saved); err != nil {
+			t.Fatalf("Save() after the registration error = %v", err)
+		}
+	})
+
+	t.Run("keeps the saved settings and tenant", func(t *testing.T) {
+		saved := domain.GuestSettings{
+			EventID:             "register-saved-event",
+			TenantPublicID:      "register-tenant",
+			PageCompositions:    []domain.PageComposition{{Kind: "exit", Components: []domain.Component{domain.ComponentCrowd}}},
+			EventPageComponents: []domain.Component{domain.ComponentQueues},
+		}
+		if err := repo.Save(ctx, saved); err != nil {
+			t.Fatalf("Save() error = %v", err)
+		}
+
+		for _, tenantPublicID := range []string{saved.TenantPublicID, "register-other-tenant"} {
+			if err := repo.RegisterEventTenant(ctx, domain.EventTenant{EventID: saved.EventID, TenantPublicID: tenantPublicID}); err != nil {
+				t.Fatalf("RegisterEventTenant() error = %v", err)
+			}
+		}
+
+		got, err := repo.Find(ctx, saved.EventID)
+		if err != nil {
+			t.Fatalf("Find() error = %v", err)
+		}
+
+		if !reflect.DeepEqual(got, saved) {
+			t.Errorf("Find() = %+v, want %+v", got, saved)
+		}
+	})
+}
+
 func TestEventPageComponentsMigration(t *testing.T) {
 	ctx := context.Background()
 

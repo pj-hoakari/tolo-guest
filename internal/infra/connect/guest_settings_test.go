@@ -53,8 +53,64 @@ func (m *memoryGuestSettings) Save(_ context.Context, settings domain.GuestSetti
 	return nil
 }
 
+func (m *memoryGuestSettings) RegisterEventTenant(_ context.Context, tenant domain.EventTenant) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if _, ok := m.byEvent[tenant.EventID]; !ok {
+		settings := domain.DefaultGuestSettings(tenant.EventID)
+		settings.TenantPublicID = tenant.TenantPublicID
+		m.byEvent[tenant.EventID] = settings
+	}
+
+	return nil
+}
+
 func (m *memoryGuestSettings) ListEventTenants(context.Context) ([]domain.EventTenant, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	tenants := make([]domain.EventTenant, 0, len(m.byEvent))
+	for _, settings := range m.byEvent {
+		tenants = append(tenants, domain.EventTenant{EventID: settings.EventID, TenantPublicID: settings.TenantPublicID})
+	}
+
+	return tenants, nil
+}
+
+type publishedGraph struct {
+	tenant    domain.EventTenant
+	locations domain.QrLocations
+}
+
+func (p publishedGraph) GetGuestSnapshot(context.Context, string) (domain.GuestStatus, bool, error) {
+	var none domain.GuestStatus
+
+	return none, false, nil
+}
+
+func (p publishedGraph) ListGuestMessages(context.Context, string, string) ([]domain.GuestMessage, error) {
 	return nil, nil
+}
+
+func (p publishedGraph) GetDisplayNames(_ context.Context, eventID string) (domain.DisplayNames, bool, error) {
+	if eventID != p.tenant.EventID {
+		return domain.DisplayNames{}, false, nil
+	}
+
+	return domain.DisplayNames{EventID: eventID, RevisionID: p.locations.RevisionID}, true, nil
+}
+
+func (p publishedGraph) GetQrLocations(_ context.Context, tenantPublicID, eventID, revisionID string) (domain.QrLocations, bool, error) {
+	if tenantPublicID != p.tenant.TenantPublicID || eventID != p.tenant.EventID || revisionID != p.locations.RevisionID {
+		return domain.QrLocations{}, false, nil
+	}
+
+	return p.locations, true, nil
+}
+
+func (p publishedGraph) GetGuideMap(context.Context, string, string, string) (*domain.GuideMap, bool, error) {
+	return nil, false, nil
 }
 
 func TestGuestSettings(t *testing.T) {
@@ -277,9 +333,24 @@ func TestListIssuedUrls(t *testing.T) {
 		},
 	})
 
+	const newEventPublicID = "1122334455667788"
+
+	settings := &memoryGuestSettings{byEvent: map[string]domain.GuestSettings{}}
+	graph := publishedGraph{
+		tenant: domain.EventTenant{EventID: newEventPublicID, TenantPublicID: testTenantPublicID},
+		locations: domain.QrLocations{
+			EventID:    newEventPublicID,
+			RevisionID: "rev-1",
+			Locations:  []domain.QrLocation{{QrLocationID: "qr-new", Name: "正門", Kind: "entrance"}},
+		},
+	}
+	reconciler := application.NewGuestReadModelService(
+		readModel, settings, graph, graph, graph, graph, graph, readModel, application.NewQrOpenLimiter(time.Now),
+	)
+
 	routes, err := RoutesWithVerifier(
 		newTestVerifier(t, keys),
-		application.NewGuestSettingsService(&memoryGuestSettings{byEvent: map[string]domain.GuestSettings{}}, readModel),
+		application.NewGuestSettingsService(settings, readModel),
 		newGuestPageUseCases(readModel),
 	)
 	if err != nil {
@@ -334,6 +405,31 @@ func TestListIssuedUrls(t *testing.T) {
 		got, err := list(t, otherEventPublicID, "events.read", otherEventPublicID)
 		if err != nil || len(got.GetIssuedUrls()) != 0 {
 			t.Errorf("ListIssuedUrls() = %v, %v, want no URLs without error", got, err)
+		}
+	})
+
+	t.Run("issues URLs after the next reconciliation for an event without saved settings", func(t *testing.T) {
+		t.Parallel()
+
+		got, err := list(t, newEventPublicID, "events.read", newEventPublicID)
+		if err != nil || len(got.GetIssuedUrls()) != 0 {
+			t.Fatalf("ListIssuedUrls() before the reconciliation = %v, %v, want no URLs without error", got, err)
+		}
+
+		if err := reconciler.Reconcile(context.Background()); err != nil {
+			t.Fatalf("Reconcile() error = %v", err)
+		}
+
+		got, err = list(t, newEventPublicID, "events.read", newEventPublicID)
+		if err != nil {
+			t.Fatalf("ListIssuedUrls() error = %v", err)
+		}
+
+		want := &guestv1.ListIssuedUrlsResponse{IssuedUrls: []*guestv1.IssuedUrl{
+			{QrLocationId: "qr-new", Name: "正門", Kind: "entrance", Path: "/event/" + newEventPublicID + "/guest/qr-new"},
+		}}
+		if !proto.Equal(got, want) {
+			t.Errorf("ListIssuedUrls() = %v, want %v", got, want)
 		}
 	})
 

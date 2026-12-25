@@ -152,19 +152,22 @@ func TestUpdateGuestSettings(t *testing.T) {
 func TestListIssuedURLs(t *testing.T) {
 	t.Parallel()
 
-	newService := func(t *testing.T) (*application.GuestSettingsService, *MockGuestReadModelRepository) {
+	newService := func(t *testing.T) (*application.GuestSettingsService, *MockGuestSettingsRepository, *MockGuestReadModelRepository) {
 		t.Helper()
 
 		ctrl := gomock.NewController(t)
+		settings := NewMockGuestSettingsRepository(ctrl)
 		readModel := NewMockGuestReadModelRepository(ctrl)
 
-		return application.NewGuestSettingsService(NewMockGuestSettingsRepository(ctrl), readModel), readModel
+		return application.NewGuestSettingsService(settings, readModel), settings, readModel
 	}
+	tenant := domain.EventTenant{EventID: testEventPublicID, TenantPublicID: testTenantPublicID}
 
 	t.Run("issues one path per QR location in the stored order", func(t *testing.T) {
 		t.Parallel()
 
-		service, readModel := newService(t)
+		service, settings, readModel := newService(t)
+		settings.EXPECT().RegisterEventTenant(gomock.Any(), tenant).Return(nil)
 		readModel.EXPECT().FindQrLocations(gomock.Any(), testEventPublicID).Return(domain.QrLocations{
 			EventID:    testEventPublicID,
 			RevisionID: "rev-1",
@@ -191,7 +194,8 @@ func TestListIssuedURLs(t *testing.T) {
 	t.Run("answers no URLs for an event whose QR locations are not pulled yet", func(t *testing.T) {
 		t.Parallel()
 
-		service, readModel := newService(t)
+		service, settings, readModel := newService(t)
+		settings.EXPECT().RegisterEventTenant(gomock.Any(), tenant).Return(nil)
 		readModel.EXPECT().FindQrLocations(gomock.Any(), testEventPublicID).Return(domain.QrLocations{}, repository.ErrQrLocationsNotFound)
 
 		got, err := service.ListIssuedURLs(withEventToken(testEventPublicID), testEventPublicID)
@@ -203,7 +207,7 @@ func TestListIssuedURLs(t *testing.T) {
 	t.Run("rejects a token for another event before reading", func(t *testing.T) {
 		t.Parallel()
 
-		service, _ := newService(t)
+		service, _, _ := newService(t)
 
 		_, err := service.ListIssuedURLs(withEventToken(otherEventPublicID), testEventPublicID)
 		if !errors.Is(err, tenantctx.ErrEventMismatch) {
@@ -214,9 +218,37 @@ func TestListIssuedURLs(t *testing.T) {
 	t.Run("reports a failed read", func(t *testing.T) {
 		t.Parallel()
 
-		service, readModel := newService(t)
+		service, settings, readModel := newService(t)
+		settings.EXPECT().RegisterEventTenant(gomock.Any(), tenant).Return(nil)
+
 		unavailable := errors.New("database unavailable")
 		readModel.EXPECT().FindQrLocations(gomock.Any(), testEventPublicID).Return(domain.QrLocations{}, unavailable)
+
+		if _, err := service.ListIssuedURLs(withEventToken(testEventPublicID), testEventPublicID); !errors.Is(err, unavailable) {
+			t.Errorf("ListIssuedURLs() error = %v, want %v", err, unavailable)
+		}
+	})
+
+	t.Run("rejects a token without a tenant", func(t *testing.T) {
+		t.Parallel()
+
+		service, _, _ := newService(t)
+		withoutTenant := internaljwt.ContextWithClaims(context.Background(), internaljwt.Claims{
+			TokenUse:      internaljwt.TokenUseEventAccess,
+			EventPublicID: testEventPublicID,
+		})
+
+		if _, err := service.ListIssuedURLs(withoutTenant, testEventPublicID); !errors.Is(err, tenantctx.ErrMissing) {
+			t.Errorf("ListIssuedURLs() error = %v, want %v", err, tenantctx.ErrMissing)
+		}
+	})
+
+	t.Run("reports a failed registration of the tenant", func(t *testing.T) {
+		t.Parallel()
+
+		service, settings, _ := newService(t)
+		unavailable := errors.New("database unavailable")
+		settings.EXPECT().RegisterEventTenant(gomock.Any(), tenant).Return(unavailable)
 
 		if _, err := service.ListIssuedURLs(withEventToken(testEventPublicID), testEventPublicID); !errors.Is(err, unavailable) {
 			t.Errorf("ListIssuedURLs() error = %v, want %v", err, unavailable)
