@@ -46,7 +46,7 @@ QR の動的化（時間で変わる偽造対策。RotatingQrRefreshed）は将�
 |---|---|---|---|---|
 | GetGuestSettings | イベントのゲスト向け設定（種類→ページ構成、イベントのページ構成）を返す。イベントのページ構成は、保存していなければ既定のページ構成を返す | 管理 UI | `event_access` + events.read | （参照のみ） |
 | UpdateGuestSettings | イベントのゲスト向け設定（種類→ページ構成、イベントのページ構成）を保存する。設定の全体を置き換える。イベントのページ構成が空なら、保存していない状態として扱う。イベントの属するテナントは、保存時に `event_access` の `tenant_id` クレームから取る（リクエストには持たない） | 管理 UI | `event_access` + events.manage | — |
-| ListIssuedUrls | イベントの QR 設置箇所ごとに、設置箇所の ID・名称・種類と発行 URL のパスを返す。GetQrLocations で取得した QR 設置箇所から作る | 管理 UI | `event_access` + events.read | （参照のみ） |
+| ListIssuedUrls | イベントの QR 設置箇所ごとに、設置箇所の ID・名称・種類と発行 URL のパスを返す。GetQrLocations で取得した QR 設置箇所から作る。イベントの属するテナントをまだ保持していなければ、`event_access` の `tenant_id` クレームから取って保持する | 管理 UI | `event_access` + events.read | （参照のみ） |
 
 ### 呼び出す側
 
@@ -107,10 +107,11 @@ push は HTTP の受信エンドポイントで受ける。受信エンドポイ
 - QR 設置箇所は GetDisplayNames の応答の `revision_id`（現在の公開版）を指定して GetQrLocations で取得する
   起動時と周期の GetDisplayNames の pull で、前回 GetQrLocations に使った版と異なる `revision_id` が返ったときに取り直す。版の取得や公開の通知のために別の RPC やイベントバスは設けない
   Graph Authoring で設置箇所の種類を変えると、次の取り直しの後から、印刷済みの QR で開くページ構成も変わる
-- イベントの属するテナントは、本サービスがイベントの設定として保持する。`UpdateGuestSettings` で設定を保存するときに、`event_access` の内部 JWT の `tenant_id` クレームから取る
+- イベントの属するテナントは、本サービスがイベントの設定として保持する。`UpdateGuestSettings` で設定を保存するときか、`ListIssuedUrls` が呼ばれたときに、`event_access` の内部 JWT の `tenant_id` クレームから取る
+  `ListIssuedUrls` は、テナントをまだ保持していないイベントでだけテナントを保持し、保存済みの設定とテナントは変えない。テナントだけを保持しているイベントは、設定を保存していないイベントとして扱う
   QR 由来の計上を Observation へ送るとき、`event_id` と合わせて `tenant_id` に入れる（Observation）。Operation の `ListStaffMessages` と Graph Authoring の `GetQrLocations` でも同じく `tenant_id` に入れる（Operation、Graph Authoring）
   `token_use=service` の内部 JWT はテナントのクレームを持たないため、送り先がテナントを確定できるようにリクエストで渡す
-  設定を保存するまでテナントは分からないため、`tenant_id` を要するこの3つの呼び出しは、そのイベントでは設定の保存後から始める。`tenant_id` を要さない `GetGuestSnapshot` と `GetDisplayNames` は設定の有無によらず呼ぶ
+  `UpdateGuestSettings` か `ListIssuedUrls` が呼ばれるまでテナントは分からないため、`tenant_id` を要する呼び出しは、そのイベントのテナントを保持した後から始める。`tenant_id` を要さない `GetGuestSnapshot` と `GetDisplayNames` はテナントを保持しているかによらず呼ぶ
 - 設定を保存していないイベントは既定の設定で扱う。既定のページ構成は、QR の種類によらず案内マップ、行列、混雑、スタッフメッセージの4つをこの順に並べたものとする（ADR-0177）
   ページ構成の並び順は、ゲスト用ページでの表示順である。スタッフメッセージはページの見出しに出すので、並び順は表示に影響しない
   イベントのページ構成を保存していないイベントでは、設置箇所によらないゲスト用ページも既定のページ構成を使う
