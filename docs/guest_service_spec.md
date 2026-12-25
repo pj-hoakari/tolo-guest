@@ -28,7 +28,7 @@ URL（設置箇所×種類）がページ構成（コンポーネントの組み
 
 | RPC | 説明（ユビキタス言語） | 関連ドメインイベント |
 |---|---|---|
-| OpenGuestPage | 設置箇所ごとに発行された URL の QR からゲスト用ページを開く（トークンなし）。`event_id`、`qr_location_id`、`session_id` を受け取り、GetQrLocations で取得した QR 設置箇所からその設置箇所の種類を引いて、種類に対応するページ構成（コンポーネントの並び）を返す。ページを開くごとに設置箇所単位で1回の人数計上を行う。同じイベント・設置箇所・`session_id` で30分以内に開き直した分と、`session_id` のない要求は計上しない（ページ構成は返す）。本サービスが知らない設置箇所では既定のページ構成を返し、計上しない。`qr_location_id` が空のときは、設置箇所によらないゲスト用ページとしてイベントのページ構成を返し、計上しない（ADR-0177） | GuestPageOpened／GuestCountedViaQr |
+| OpenGuestPage | 設置箇所ごとに発行された URL の QR からゲスト用ページを開く（トークンなし）。`event_id`、`qr_location_id`、`session_id` を受け取り、GetQrLocations で取得した QR 設置箇所からその設置箇所の種類を引いて、種類に対応するページ構成（コンポーネントの並び）を返す。ページを開くごとに設置箇所単位で1回の人数計上を行う。同じイベント・設置箇所・`session_id` で30分以内に開き直した分と、`session_id` のない要求は計上しない（ページ構成は返す）。本サービスが知らない設置箇所では既定のページ構成を返し、計上しない。`qr_location_id` が空のときは、設置箇所によらないゲスト用ページとしてイベントのページ構成を返し、計上しない（ADR-0177）。いずれの場合も、本サービスが保持するイベント名を `event_name` で返し、取得していなければ空で返す（ADR-0182） | GuestPageOpened／GuestCountedViaQr |
 | GetCrowd、GetQueues、ListGuestMessages | コンポーネント API（混雑・行列・スタッフメッセージ）。ページを構成する各コンポーネントが個別に呼ぶ。いずれも自 DB の読み取りモデルのみで応答（外部問い合わせなし。表示名は本サービスが付与）。誘導提案は返さない | GuestSnapshotServed（ページ表示の単位で発生） |
 | GetGuideMap | 案内マップのコンポーネント API。`event_id` と `qr_location_id` を受け取り、ゲストに渡すグラフ（案内マップレイアウトが参照するポイントとグループの ID と言語コード別のラベル）と案内マップレイアウトを1回の応答で返す。開いた QR 設置箇所の配置位置が、案内マップレイアウトの参照するポイントを指すときは、その `point_id` を現在地として含める。ゲスト用ページはページを開いたときに1回だけ呼ぶ。誘導提案は返さない（ADR-0110、ADR-0111） | GuestSnapshotServed（同上） |
 
@@ -58,6 +58,7 @@ QR の動的化（時間で変わる偽造対策。RotatingQrRefreshed）は将�
 | Graph Authoring | GetDisplayNames | ポイント・ルート表示名と、現在の公開版の `revision_id` の取得（起動時と周期、未知 ID 検知時）。表示の組み立てと、GetQrLocations に渡す版の決定に使用 |
 | Graph Authoring | GetQrLocations | QR 設置箇所（名称・種類・グラフ要素参照）の取得。発行 URL（設置箇所×種類）の生成に使用（設置箇所の所有はグラフ編集）。`revision_id` には GetDisplayNames の応答の `revision_id` を入れ、イベントの属するテナントを `tenant_id` に入れて送る |
 | Graph Authoring | GetGuideMapLayout | 案内マップレイアウトと、それが参照するポイントとグループのラベルの取得。GetGuideMap の読み取りモデルに使用。GetQrLocations と同じく、GetDisplayNames の応答の `revision_id` が変わったときに取り直し、イベントの属するテナントを `tenant_id` に入れて送る |
+| Tenant Management | GetEvent | イベント名の取得（起動時と周期）。イベントの属するテナントを `tenant_id` に入れて送る |
 | 外部天気 API | （HTTP、順応者） | 周期取得して自 DB に保持（アクセスの都度は取得しない）。取得に使うイベント所在地は本サービスの設定として保持 |
 
 ## 参考 proto 定義
@@ -90,7 +91,7 @@ push は HTTP の受信エンドポイントで受ける。受信エンドポイ
   現在地は、`qr_location_id` の QR 設置箇所の配置位置がポイントを指し、そのポイントを案内マップレイアウトが参照しているときだけ返す。返さないときは、ゲスト用ページが案内マップレイアウトの既定の出発地から経路を始める（ADR-0111）
   案内マップレイアウトはグラフ編集が所有し、グラフ版に含まれる。本サービスは GetGuideMapLayout で現在の版の分を取得して複製し、GetGuideMap は自 DB だけで応答する
   現在の版に案内マップレイアウトがないイベントと、本サービスが知らないイベントへの GetGuideMap は `not_found` とする
-- 整合性: 所有はあくまで上流（状況＝観測、メッセージ＝Operation）で、本サービスの DB は読み取りモデル（複製）
+- 整合性: 所有はあくまで上流（状況＝観測、メッセージ＝Operation、イベント名＝Tenant Management）で、本サービスの DB は読み取りモデル（複製）
 - 配信規約: at-least-once 前提で本サービスは冪等に処理する
   状況＝sequence の新旧判定で古いものを破棄、メッセージ＝message_id による upsert／取り下げ
   配信の再試行はブローカーに委譲（送信側の再試行は publish 失敗時のみ）
@@ -104,12 +105,15 @@ push は HTTP の受信エンドポイントで受ける。受信エンドポイ
   表示名の所有はグラフ編集（グラフ文書のノードラベル＝言語コード別／エッジの表示名）で、本サービスは GetDisplayNames で pull した複製を保持し、`gate_point_ids` から行列のラベルを導く。ポイントのラベルは言語コード別に供給され、表示言語の選択は本サービスが行う
   ルート対象（CrowdStatus の route_id）の表示は、ルート表示名が未設定なら端点ポイント名から合成する（GetDisplayNames の `route_endpoints` を使用）
   表示名の取得契機（起動時・周期・未知 ID 検知時）の詳細は実装フェーズで決定
+- イベント名の所有は Tenant Management で、本サービスは GetEvent で pull した複製を保持し、OpenGuestPage は自 DB の複製だけで応答する（ADR-0182）
+  イベント名の変更は、次の取得の後からゲスト用ページに出る。テナントをまだ保持していないイベントのイベント名は取得しない
+  ゲスト用ページはイベント名を見出しに出す。`event_name` が空のときは、ID を出さず、ゲスト用ページであることを示す文言を出す
 - QR 設置箇所は GetDisplayNames の応答の `revision_id`（現在の公開版）を指定して GetQrLocations で取得する
   起動時と周期の GetDisplayNames の pull で、前回 GetQrLocations に使った版と異なる `revision_id` が返ったときに取り直す。版の取得や公開の通知のために別の RPC やイベントバスは設けない
   Graph Authoring で設置箇所の種類を変えると、次の取り直しの後から、印刷済みの QR で開くページ構成も変わる
 - イベントの属するテナントは、本サービスがイベントの設定として保持する。`UpdateGuestSettings` で設定を保存するときか、`ListIssuedUrls` が呼ばれたときに、`event_access` の内部 JWT の `tenant_id` クレームから取る
   `ListIssuedUrls` は、テナントをまだ保持していないイベントでだけテナントを保持し、保存済みの設定とテナントは変えない。テナントだけを保持しているイベントは、設定を保存していないイベントとして扱う
-  QR 由来の計上を Observation へ送るとき、`event_id` と合わせて `tenant_id` に入れる（Observation）。Operation の `ListStaffMessages` と Graph Authoring の `GetQrLocations` でも同じく `tenant_id` に入れる（Operation、Graph Authoring）
+  QR 由来の計上を Observation へ送るとき、`event_id` と合わせて `tenant_id` に入れる（Observation）。Operation の `ListStaffMessages` と Graph Authoring の `GetQrLocations`、Tenant Management の `GetEvent` でも同じく `tenant_id` に入れる（Operation、Graph Authoring、Tenant Management）
   `token_use=service` の内部 JWT はテナントのクレームを持たないため、送り先がテナントを確定できるようにリクエストで渡す
   `UpdateGuestSettings` か `ListIssuedUrls` が呼ばれるまでテナントは分からないため、`tenant_id` を要する呼び出しは、そのイベントのテナントを保持した後から始める。`tenant_id` を要さない `GetGuestSnapshot` と `GetDisplayNames` はテナントを保持しているかによらず呼ぶ
 - 設定を保存していないイベントは既定の設定で扱う。既定のページ構成は、QR の種類によらず案内マップ、行列、混雑、スタッフメッセージの4つをこの順に並べたものとする（ADR-0177）
