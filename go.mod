@@ -18,7 +18,7 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/jmoiron/sqlx v1.4.0
-	github.com/pj-hoakari/internal-jwt-handling v0.5.1
+	github.com/pj-hoakari/internal-jwt-handling v0.6.1
 	github.com/pj-hoakari/protoc-gen-authz-go v0.4.2
 	github.com/pj-hoakari/tolo-graph-authoring v0.8.0
 	github.com/pj-hoakari/tolo-kernel-proto v0.5.0
