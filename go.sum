@@ -123,8 +123,8 @@ github.com/pj-hoakari/tolo-graph-authoring v0.8.0 h1:xHwfPED/NQ4YpYA/xsIwo9OcgY+
 github.com/pj-hoakari/tolo-graph-authoring v0.8.0/go.mod h1:wLSlGjXArJKT3ZwFdUbmDTFGUWhd3mTKortXVCvW1A0=
 github.com/pj-hoakari/tolo-kernel-proto v0.5.0 h1:v362TYMmZgx1tx7iqxUhLsFs5GZn+/doNSEchJ7DAYY=
 github.com/pj-hoakari/tolo-kernel-proto v0.5.0/go.mod h1:orhKmfWDTTUNenQLeo5npzQilE7y3cwpP939rXrNFZA=
-github.com/pj-hoakari/tolo-observation v0.18.0 h1:f1K5yUn9Lm57AXt1kKs51fxB9mmOSERm43C5krMqIIc=
-github.com/pj-hoakari/tolo-observation v0.18.0/go.mod h1:HMKW5Xt8o7HQDuPBCl8tKwZICm7+2kzUr9N0OshyrtM=
+github.com/pj-hoakari/tolo-observation v0.22.0 h1:dqXRYhBw4/XoohuDG9KT+EdSQvgVaiMRRvDCSfiLjxU=
+github.com/pj-hoakari/tolo-observation v0.22.0/go.mod h1:V2f9uWM4ktxJPRwxpR1bqF6fSHbr4/kghzOEa0RY4fI=
 github.com/pj-hoakari/tolo-operation v0.5.0 h1:raODyR++DsN7NBcWJi8xkZySv7B6pWUBCmbTrinOGJE=
 github.com/pj-hoakari/tolo-operation v0.5.0/go.mod h1:WzCxhbvV1Li8fC3r8bTT1rZfEE4Yqc8/fAAiQTQQ8bg=
 github.com/pj-hoakari/tolo-tenant-management v0.13.0 h1:mekx0HwCdwCE1ZVbgvGzj+3zhdm9buE00kfcbDI16XI=
